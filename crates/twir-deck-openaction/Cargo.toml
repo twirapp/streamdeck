@@ -1,0 +1,29 @@
+[package]
+name = "twir-deck-openaction"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "twir-streamdeck-plugin"
+path = "src/main.rs"
+
+[[bin]]
+name = "twir-render-icons"
+path = "src/bin/render_icons.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+openaction.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+twir-deck-core = { path = "../twir-deck-core" }
+twir-deck-render = { path = "../twir-deck-render" }
+twir-deck-server = { path = "../twir-deck-server" }

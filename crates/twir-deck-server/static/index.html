@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Twir Stream Deck Studio</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #171a23;
+      --panel-2: #1f2330;
+      --border: #2b3145;
+      --text: #eef1f8;
+      --muted: #9aa3b8;
+      --accent: #7c6cff;
+      --accent-2: #2ee59d;
+      --danger: #ff5c72;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: #131620;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), #5243c2);
+      display: grid; place-items: center; font-weight: 800; font-size: 18px;
+    }
+    .brand h1 { margin: 0; font-size: 17px; }
+    .brand span { font-size: 12px; color: var(--muted); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 999px; font-size: 13px;
+      border: 1px solid var(--border); background: var(--panel);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.on { background: var(--accent-2); box-shadow: 0 0 8px var(--accent-2); }
+    main {
+      max-width: 1200px; margin: 22px auto; padding: 0 20px 40px;
+      display: grid; grid-template-columns: 340px 1fr; gap: 20px;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 15px; letter-spacing: .01em; }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%; padding: 9px 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel-2);
+      color: var(--text); font-size: 13px; font-family: inherit;
+    }
+    textarea { min-height: 76px; font-family: ui-monospace, SFMono-Regular, monospace; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    button {
+      cursor: pointer; border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 14px; font-size: 13px; font-weight: 600;
+      background: var(--panel-2); color: var(--text);
+      transition: transform .06s ease, border-color .15s ease;
+    }
+    button:hover { border-color: var(--accent); }
+    button:active { transform: translateY(1px); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.success { background: #1c4c3c; border-color: var(--accent-2); color: #d6ffef; }
+    button.danger { background: #3b1920; border-color: var(--danger); color: #ffd4dc; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .slot-list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
+    .slot-item {
+      display: flex; align-items: center; gap: 10px; padding: 8px;
+      border-radius: 9px; border: 1px solid var(--border); background: var(--panel-2);
+      cursor: pointer;
+    }
+    .slot-item.active { border-color: var(--accent); background: #232040; }
+    .slot-item img { width: 42px; height: 42px; border-radius: 8px; background: #0d0f14; }
+    .slot-meta { min-width: 0; flex: 1; }
+    .slot-meta .title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .slot-meta .sub { font-size: 11px; color: var(--muted); }
+    .preview-stage {
+      display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
+      background: #11131b; border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      margin-bottom: 16px;
+    }
+    .keycap {
+      width: 144px; height: 144px; border-radius: 22px; overflow: hidden;
+      box-shadow: 0 12px 28px rgba(0,0,0,.55); background: #0c0e13; flex-shrink: 0;
+    }
+    .keycap img { width: 144px; height: 144px; display: block; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+    .tab { padding: 6px 12px; font-size: 12px; border-radius: 999px; }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .deck-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px;
+    }
+    .deck-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 8px; background: #12151e; border: 1px solid var(--border); border-radius: 12px;
+    }
+    .deck-btn img { width: 92px; height: 92px; border-radius: 14px; }
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; padding: 10px 16px;
+      border-radius: 10px; background: #202536; border: 1px solid var(--accent);
+      font-size: 13px; display: none; z-index: 50;
+    }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">T</div>
+      <div>
+        <h1>Twir Stream Deck Studio</h1>
+        <span>Cross-deck button configurator &amp; Virtual Deck</span>
+      </div>
+    </div>
+    <div class="pill">
+      <span id="authDot" class="dot"></span>
+      <span id="authLabel">Checking connection…</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="stack">
+      <section class="card">
+        <h2>Twir Connection</h2>
+        <label>API Base URL (default https://twir.app)</label>
+        <input id="apiBaseUrl" placeholder="https://twir.app" />
+        <label>OAuth Client ID (optional — auto-registers if blank)</label>
+        <input id="clientId" placeholder="Leave blank for RFC 7591 dynamic registration" />
+        <label>Active Channel (X-Channel-ID)</label>
+        <select id="channelSelect">
+          <option value="">Own channel (default)</option>
+        </select>
+        <div class="actions">
+          <button class="primary" onclick="saveConnection()">Save</button>
+          <button class="success" id="loginBtn" onclick="startOAuth()">Sign in with Twir</button>
+          <button class="danger" id="logoutBtn" onclick="logout()" style="display:none">Sign out</button>
+        </div>
+        <p class="hint">Uses OAuth 2.1 + PKCE (S256) with single-flight refresh token rotation.</p>
+      </section>
+
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h2 style="margin:0;">Deck Slots</h2>
+          <button onclick="createVirtualSlot()">+ Virtual Slot</button>
+        </div>
+        <div id="slotList" class="slot-list"></div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card" id="editorCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <h2 style="margin:0;" id="editorTitle">Button Configurator</h2>
+          <div class="tabs" style="margin:0;">
+            <button class="tab active" data-pstate="idle" onclick="setPreviewState('idle')">Idle</button>
+            <button class="tab" data-pstate="active" onclick="setPreviewState('active')">Active</button>
+            <button class="tab" data-pstate="offline" onclick="setPreviewState('offline')">Offline</button>
+            <button class="tab" data-pstate="error" onclick="setPreviewState('error')">Error</button>
+          </div>
+        </div>
+
+        <div class="preview-stage">
+          <div class="keycap"><img id="previewImg" alt="Button Preview" /></div>
+          <div style="flex:1;min-width:220px;">
+            <div class="row">
+              <div>
+                <label>Action Type</label>
+                <select id="actionKind" onchange="onActionKindChanged()">
+                  <option value="brb">BRB Start / Stop</option>
+                  <option value="song_requests">Song Requests</option>
+                  <option value="dudes_safe_mode">Dudes Safe Mode</option>
+                  <option value="toggle_resource">Event / Command / Timer Toggle</option>
+                  <option value="variable">Variable Counter / Script</option>
+                  <option value="custom_api">Custom Twir REST API</option>
+                  <option value="dashboard_stats">Dashboard Stats (MR !574)</option>
+                  <option value="bot_toggle">Bot Platform Toggle (MR !574)</option>
+                </select>
+              </div>
+              <div>
+                <label>Visual Template</label>
+                <select id="visualTemplate" onchange="refreshPreview()">
+                  <option value="icon_label">Icon + Label</option>
+                  <option value="toggle">Toggle Pill</option>
+                  <option value="counter">Big Counter</option>
+                  <option value="progress">Progress Bar</option>
+                  <option value="custom_svg">Custom SVG</option>
+                </select>
+              </div>
+            </div>
+            <div id="actionFields"></div>
+          </div>
+        </div>
+
+        <div class="row-3">
+          <div>
+            <label>Label (supports {{vars}})</label>
+            <input id="visualLabel" oninput="refreshPreview()" placeholder="BRB {{brb.status}}" />
+          </div>
+          <div>
+            <label>Subtitle</label>
+            <input id="visualSubtitle" oninput="refreshPreview()" placeholder="Optional subtitle" />
+          </div>
+          <div>
+            <label>Corner Badge</label>
+            <input id="visualBadge" oninput="refreshPreview()" placeholder="e.g. 5m / LIVE" />
+          </div>
+        </div>
+
+        <div class="row-3">
+          <div>
+            <label>Icon</label>
+            <select id="visualIcon" onchange="refreshPreview()"></select>
+          </div>
+          <div>
+            <label>State Accent Color (<span id="stateColorTag">idle</span>)</label>
+            <input id="stateAccent" type="text" placeholder="#7C6CFF" oninput="updateStateColor('accent_color', this.value)" />
+          </div>
+          <div>
+            <label>State Background Color</label>
+            <input id="stateBg" type="text" placeholder="#181B24" oninput="updateStateColor('bg_color', this.value)" />
+          </div>
+        </div>
+
+        <div id="customSvgWrap" style="display:none;">
+          <label>Custom SVG Markup (144x144 viewBox, supports {{vars}})</label>
+          <textarea id="visualCustomSvg" oninput="refreshPreview()" placeholder="<svg viewBox='0 0 144 144'>...</svg>"></textarea>
+        </div>
+
+        <div class="actions">
+          <button class="primary" onclick="saveCurrentSlot()">Save &amp; Push to Deck</button>
+          <button class="success" onclick="triggerCurrentSlot(false)">Test Short Press</button>
+          <button onclick="triggerCurrentSlot(true)">Test Long Press</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Virtual Web Deck</h2>
+        <div id="virtualDeck" class="deck-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    let selectedSlotId = params.get("slot") || "";
+    let previewState = "idle";
+    let slots = [];
+    let currentConfig = defaultSlotConfig();
+    let resourcesCache = {};
+
+    function defaultSlotConfig() {
+      return {
+        action: { kind: "brb", minutes: 5, text: "", long_press_stops: true },
+        visual: { template: "icon_label", icon: "clock", label: "BRB {{brb.status}}", subtitle: "Hold: Stop", badge: "5m", states: {} }
+      };
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { el.style.display = "none"; }, 2800);
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        headers: { "Content-Type": "application/json" },
+        ...opts,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function loadStatus() {
+      const st = await api("/api/status");
+      document.getElementById("apiBaseUrl").value = st.config.api_base_url || "https://twir.app";
+      document.getElementById("clientId").value = st.config.client_id || "";
+
+      const iconSel = document.getElementById("visualIcon");
+      if (!iconSel.options.length) {
+        (st.icons || []).forEach(name => {
+          const opt = document.createElement("option");
+          opt.value = name; opt.textContent = name;
+          iconSel.appendChild(opt);
+        });
+      }
+
+      const dot = document.getElementById("authDot");
+      const label = document.getElementById("authLabel");
+      const logoutBtn = document.getElementById("logoutBtn");
+      if (st.auth.authenticated) {
+        dot.classList.add("on");
+        label.textContent = st.user ? `Connected as ${st.user.display_name} (${st.user.login})` : "Connected to Twir";
+        logoutBtn.style.display = "inline-block";
+        loadChannels(st.config.active_channel_id || "");
+      } else {
+        dot.classList.remove("on");
+        label.textContent = "Not signed in";
+        logoutBtn.style.display = "none";
+      }
+    }
+
+    async function loadChannels(activeId) {
+      try {
+        const res = await api("/api/channels");
+        const sel = document.getElementById("channelSelect");
+        sel.innerHTML = '<option value="">Own channel (default)</option>';
+        (res.channels || []).forEach(ch => {
+          const opt = document.createElement("option");
+          opt.value = ch.id;
+          opt.textContent = `${ch.display_name || ch.login || ch.id}${ch.is_own ? " (Own)" : ""}`;
+          if (ch.id === activeId) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      } catch (_) {}
+    }
+
+    async function saveConnection() {
+      try {
+        await api("/api/config", {
+          method: "PUT",
+          body: JSON.stringify({
+            api_base_url: document.getElementById("apiBaseUrl").value,
+            client_id: document.getElementById("clientId").value,
+            active_channel_id: document.getElementById("channelSelect").value,
+          })
+        });
+        toast("Connection settings saved");
+        await loadStatus();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function startOAuth() {
+      try {
+        await saveConnection();
+        const res = await api("/api/auth/start", { method: "POST", body: JSON.stringify({}) });
+        window.open(res.authorize_url, "_blank");
+        toast("Opened Twir authorization page in browser");
+        const poll = setInterval(async () => {
+          const st = await api("/api/status");
+          if (st.auth.authenticated) {
+            clearInterval(poll);
+            toast("Signed in to Twir!");
+            await loadStatus();
+            await loadSlots();
+          }
+        }, 2000);
+        setTimeout(() => clearInterval(poll), 180000);
+      } catch (e) { toast(e.message); }
+    }
+
+    async function logout() {
+      try {
+        await api("/api/auth/logout", { method: "POST" });
+        toast("Signed out");
+        await loadStatus();
+        await loadSlots();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function loadSlots() {
+      const res = await api("/api/slots");
+      slots = res.slots || [];
+      if (!selectedSlotId && slots.length) selectedSlotId = slots[0].id;
+      renderSlotList();
+      renderVirtualDeck();
+      const found = slots.find(s => s.id === selectedSlotId);
+      if (found) {
+        loadEditor(found.id, found.config);
+      } else if (selectedSlotId) {
+        loadEditor(selectedSlotId, defaultSlotConfig());
+      } else {
+        refreshPreview();
+      }
+    }
+
+    function renderSlotList() {
+      const el = document.getElementById("slotList");
+      if (!slots.length) {
+        el.innerHTML = '<p class="hint">Place a Twir button on OpenDeck or click "+ Virtual Slot".</p>';
+        return;
+      }
+      el.innerHTML = "";
+      slots.forEach(s => {
+        const div = document.createElement("div");
+        div.className = "slot-item" + (s.id === selectedSlotId ? " active" : "");
+        div.onclick = () => { selectedSlotId = s.id; loadEditor(s.id, s.config); renderSlotList(); };
+        div.innerHTML = `
+          <img src="${s.preview_data_uri || ""}" alt="" />
+          <div class="slot-meta">
+            <div class="title">${escapeHtml(s.config.visual.label || s.config.action.kind)}</div>
+            <div class="sub">${escapeHtml(s.config.action.kind)} • ${escapeHtml(s.id.slice(0, 14))}</div>
+          </div>`;
+        el.appendChild(div);
+      });
+    }
+
+    function renderVirtualDeck() {
+      const el = document.getElementById("virtualDeck");
+      el.innerHTML = "";
+      slots.forEach(s => {
+        const card = document.createElement("div");
+        card.className = "deck-btn";
+        card.innerHTML = `
+          <img src="${s.preview_data_uri || ""}" alt="" style="cursor:pointer" />
+          <div style="font-size:11px;color:var(--muted);text-align:center;">${escapeHtml(s.config.visual.label || s.id)}</div>`;
+        card.querySelector("img").onclick = () => triggerSlotById(s.id, false);
+        card.querySelector("img").oncontextmenu = (ev) => { ev.preventDefault(); triggerSlotById(s.id, true); };
+        el.appendChild(card);
+      });
+    }
+
+    async function createVirtualSlot() {
+      const id = "virtual-" + Math.random().toString(36).slice(2, 8);
+      selectedSlotId = id;
+      const cfg = defaultSlotConfig();
+      await api(`/api/slots/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(cfg) });
+      await loadSlots();
+      toast("Created virtual slot");
+    }
+
+    function loadEditor(id, cfg) {
+      currentConfig = JSON.parse(JSON.stringify(cfg));
+      currentConfig.visual.states = currentConfig.visual.states || {};
+      document.getElementById("editorTitle").textContent = `Slot: ${id}`;
+      document.getElementById("actionKind").value = currentConfig.action.kind;
+      document.getElementById("visualTemplate").value = currentConfig.visual.template || "icon_label";
+      document.getElementById("visualLabel").value = currentConfig.visual.label || "";
+      document.getElementById("visualSubtitle").value = currentConfig.visual.subtitle || "";
+      document.getElementById("visualBadge").value = currentConfig.visual.badge || "";
+      document.getElementById("visualIcon").value = currentConfig.visual.icon || "twir";
+      document.getElementById("visualCustomSvg").value = currentConfig.visual.custom_svg || "";
+      syncStateColorInputs();
+      renderActionFields();
+      refreshPreview();
+    }
+
+    function setPreviewState(st) {
+      previewState = st;
+      document.querySelectorAll(".tab[data-pstate]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.pstate === st);
+      });
+      syncStateColorInputs();
+      refreshPreview();
+    }
+
+    function syncStateColorInputs() {
+      document.getElementById("stateColorTag").textContent = previewState;
+      const ov = (currentConfig.visual.states || {})[previewState] || {};
+      document.getElementById("stateAccent").value = ov.accent_color || "";
+      document.getElementById("stateBg").value = ov.bg_color || "";
+    }
+
+    function updateStateColor(field, value) {
+      currentConfig.visual.states = currentConfig.visual.states || {};
+      currentConfig.visual.states[previewState] = currentConfig.visual.states[previewState] || {};
+      currentConfig.visual.states[previewState][field] = value.trim() || null;
+      refreshPreview();
+    }
+
+    function onActionKindChanged() {
+      const kind = document.getElementById("actionKind").value;
+      const defaults = {
+        brb: { kind: "brb", minutes: 5, text: "", long_press_stops: true },
+        song_requests: { kind: "song_requests", mode: "play_pause", volume_step: 10, long_press_mode: null },
+        dudes_safe_mode: { kind: "dudes_safe_mode" },
+        toggle_resource: { kind: "toggle_resource", target_kind: "event", target_id: "", target_name: "" },
+        variable: { kind: "variable", mode: "increment", variable_id: "", variable_name: "", step: 1, set_value: "0", script: "", long_press_reset: true },
+        custom_api: { kind: "custom_api", method: "GET", path: "/v1/events", body_json: "", value_json_path: "" },
+        dashboard_stats: { kind: "dashboard_stats", metric: "viewers" },
+        bot_toggle: { kind: "bot_toggle", platform: "TWITCH" },
+      };
+      currentConfig.action = defaults[kind];
+      renderActionFields();
+      refreshPreview();
+    }
+
+    async function fetchResourceOptions(kind) {
+      if (resourcesCache[kind]) return resourcesCache[kind];
+      try {
+        const res = await api(`/api/resources/${kind}`);
+        resourcesCache[kind] = res.items || [];
+        return resourcesCache[kind];
+      } catch (_) { return []; }
+    }
+
+    async function renderActionFields() {
+      const a = currentConfig.action;
+      const el = document.getElementById("actionFields");
+      if (a.kind === "brb") {
+        el.innerHTML = `
+          <div class="row">
+            <div><label>Minutes</label><input type="number" min="1" value="${a.minutes ?? 5}" oninput="currentConfig.action.minutes=+this.value||5" /></div>
+            <div><label>Overlay Text</label><input value="${escapeAttr(a.text || "")}" oninput="currentConfig.action.text=this.value" placeholder="AFK FOR" /></div>
+          </div>`;
+      } else if (a.kind === "song_requests") {
+        el.innerHTML = `
+          <div class="row">
+            <div><label>Mode</label>
+              <select onchange="currentConfig.action.mode=this.value">
+                ${["play_pause","skip","play_next","volume_up","volume_down","clear_queue","current_track"].map(m =>
+                  `<option value="${m}" ${a.mode===m?"selected":""}>${m}</option>`).join("")}
+              </select>
+            </div>
+            <div><label>Volume Step</label><input type="number" min="1" max="50" value="${a.volume_step ?? 10}" oninput="currentConfig.action.volume_step=+this.value||10" /></div>
+          </div>`;
+      } else if (a.kind === "toggle_resource") {
+        const plural = a.target_kind === "command" ? "commands" : a.target_kind === "timer" ? "timers" : "events";
+        el.innerHTML = `
+          <div class="row">
+            <div><label>Resource Kind</label>
+              <select onchange="currentConfig.action.target_kind=this.value;currentConfig.action.target_id='';renderActionFields()">
+                ${["event","command","timer"].map(k => `<option value="${k}" ${a.target_kind===k?"selected":""}>${k}</option>`).join("")}
+              </select>
+            </div>
+            <div><label>Target ID</label><select id="resPicker"><option value="">Loading…</option></select></div>
+          </div>`;
+        const items = await fetchResourceOptions(plural);
+        const picker = document.getElementById("resPicker");
+        if (picker) {
+          picker.innerHTML = '<option value="">Select item…</option>' + items.map(it => {
+            const label = it.name || it.description || it.type || it.id;
+            return `<option value="${escapeAttr(it.id)}" ${a.target_id===it.id?"selected":""}>${escapeHtml(label)}</option>`;
+          }).join("");
+          picker.onchange = () => {
+            currentConfig.action.target_id = picker.value;
+            currentConfig.action.target_name = picker.options[picker.selectedIndex]?.text || "";
+          };
+        }
+      } else if (a.kind === "variable") {
+        el.innerHTML = `
+          <div class="row">
+            <div><label>Mode</label>
+              <select onchange="currentConfig.action.mode=this.value;renderActionFields()">
+                ${["increment","decrement","set_value","evaluate_script"].map(m => `<option value="${m}" ${a.mode===m?"selected":""}>${m}</option>`).join("")}
+              </select>
+            </div>
+            <div><label>Variable</label><select id="varPicker"><option value="">Loading…</option></select></div>
+          </div>
+          ${a.mode === "evaluate_script"
+            ? `<label>Custom JS Script (optional override)</label><textarea oninput="currentConfig.action.script=this.value">${escapeHtml(a.script || "")}</textarea>`
+            : a.mode === "set_value"
+            ? `<label>Value</label><input value="${escapeAttr(a.set_value || "")}" oninput="currentConfig.action.set_value=this.value" />`
+            : `<label>Step</label><input type="number" value="${a.step ?? 1}" oninput="currentConfig.action.step=+this.value||1" />`}`;
+        const vars = await fetchResourceOptions("variables");
+        const picker = document.getElementById("varPicker");
+        if (picker) {
+          picker.innerHTML = '<option value="">Select variable…</option>' + vars.map(v =>
+            `<option value="${escapeAttr(v.id)}" ${a.variable_id===v.id?"selected":""}>${escapeHtml(v.name)} (${escapeHtml(v.response || v.type)})</option>`).join("");
+          picker.onchange = () => {
+            currentConfig.action.variable_id = picker.value;
+            currentConfig.action.variable_name = picker.options[picker.selectedIndex]?.text || "";
+          };
+        }
+      } else if (a.kind === "custom_api") {
+        el.innerHTML = `
+          <div class="row">
+            <div><label>Method</label>
+              <select onchange="currentConfig.action.method=this.value">
+                ${["GET","POST","PUT","PATCH","DELETE"].map(m => `<option value="${m}" ${a.method===m?"selected":""}>${m}</option>`).join("")}
+              </select>
+            </div>
+            <div><label>Twir API Path</label><input value="${escapeAttr(a.path || "/v1/events")}" oninput="currentConfig.action.path=this.value" /></div>
+          </div>
+          <label>Extract Value JSON Path (e.g. $.data.viewers)</label>
+          <input value="${escapeAttr(a.value_json_path || "")}" oninput="currentConfig.action.value_json_path=this.value" />
+          <label>JSON Body (optional)</label>
+          <textarea oninput="currentConfig.action.body_json=this.value">${escapeHtml(a.body_json || "")}</textarea>`;
+      } else if (a.kind === "dashboard_stats") {
+        el.innerHTML = `<label>Metric</label>
+          <select onchange="currentConfig.action.metric=this.value">
+            ${["viewers","followers","messages","subs","emotes"].map(m => `<option value="${m}" ${a.metric===m?"selected":""}>${m}</option>`).join("")}
+          </select>`;
+      } else if (a.kind === "bot_toggle") {
+        el.innerHTML = `<label>Platform</label>
+          <select onchange="currentConfig.action.platform=this.value">
+            ${["TWITCH","VKVIDEO","KICK"].map(p => `<option value="${p}" ${a.platform===p?"selected":""}>${p}</option>`).join("")}
+          </select>`;
+      } else {
+        el.innerHTML = '<p class="hint">Toggles Dudes emergency Safe Mode with live ON/OFF status.</p>';
+      }
+    }
+
+    function collectVisual() {
+      currentConfig.visual.template = document.getElementById("visualTemplate").value;
+      currentConfig.visual.label = document.getElementById("visualLabel").value;
+      currentConfig.visual.subtitle = document.getElementById("visualSubtitle").value;
+      currentConfig.visual.badge = document.getElementById("visualBadge").value;
+      currentConfig.visual.icon = document.getElementById("visualIcon").value;
+      currentConfig.visual.custom_svg = document.getElementById("visualCustomSvg").value || null;
+      document.getElementById("customSvgWrap").style.display =
+        currentConfig.visual.template === "custom_svg" ? "block" : "none";
+      return currentConfig.visual;
+    }
+
+    let previewTimer = null;
+    function refreshPreview() {
+      collectVisual();
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(async () => {
+        try {
+          const res = await api("/api/preview", {
+            method: "POST",
+            body: JSON.stringify({ visual: currentConfig.visual, state: previewState }),
+          });
+          document.getElementById("previewImg").src = res.data_uri;
+        } catch (e) { toast(e.message); }
+      }, 90);
+    }
+
+    async function saveCurrentSlot() {
+      if (!selectedSlotId) selectedSlotId = "virtual-main";
+      collectVisual();
+      try {
+        await api(`/api/slots/${encodeURIComponent(selectedSlotId)}`, {
+          method: "PUT",
+          body: JSON.stringify(currentConfig),
+        });
+        toast("Saved & pushed to deck!");
+        await loadSlots();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function triggerCurrentSlot(longPress) {
+      if (!selectedSlotId) return toast("Save the slot first");
+      await triggerSlotById(selectedSlotId, longPress);
+    }
+
+    async function triggerSlotById(id, longPress) {
+      try {
+        await api(`/api/slots/${encodeURIComponent(id)}/trigger`, {
+          method: "POST",
+          body: JSON.stringify({ long_press: longPress }),
+        });
+        toast(longPress ? "Long press triggered!" : "Short press triggered!");
+        await loadSlots();
+      } catch (e) { toast(e.message); }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    }
+    function escapeAttr(s) { return escapeHtml(s).replace(/'/g, "&#39;"); }
+
+    (async () => {
+      await loadStatus();
+      await loadSlots();
+    })();
+  </script>
+</body>
+</html>

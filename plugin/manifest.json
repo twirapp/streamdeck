@@ -1,0 +1,133 @@
+{
+  "Name": "Twir Stream Deck",
+  "Description": "Official customizable cross-deck Stream Deck plugin for Twir (BRB, Song Requests, Dudes Safe Mode, Events/Commands/Timers, Variables, Stats, Custom REST API)",
+  "Author": "Twir Contributors",
+  "Version": "0.1.0",
+  "PluginUUID": "app.twir.streamdeck",
+  "SDKVersion": 2,
+  "Icon": "icons/plugin",
+  "Category": "Twir",
+  "CategoryIcon": "icons/plugin",
+  "PropertyInspectorPath": "propertyInspector/index.html",
+  "CodePaths": {
+    "x86_64-unknown-linux-gnu": "bin/twir-streamdeck-plugin",
+    "aarch64-unknown-linux-gnu": "bin/twir-streamdeck-plugin",
+    "x86_64-pc-windows-msvc": "bin/twir-streamdeck-plugin.exe",
+    "x86_64-apple-darwin": "bin/twir-streamdeck-plugin",
+    "aarch64-apple-darwin": "bin/twir-streamdeck-plugin"
+  },
+  "CodePathLin": "bin/twir-streamdeck-plugin",
+  "CodePathWin": "bin/twir-streamdeck-plugin.exe",
+  "CodePathMac": "bin/twir-streamdeck-plugin",
+  "OS": [
+    { "Platform": "linux" },
+    { "Platform": "windows", "MinimumVersion": "10" },
+    { "Platform": "mac", "MinimumVersion": "11" }
+  ],
+  "Actions": [
+    {
+      "UUID": "app.twir.streamdeck.brb",
+      "Name": "BRB Start / Stop",
+      "Tooltip": "Start or stop Twir Be Right Back overlay (tap to toggle, long-press to stop)",
+      "Icon": "icons/brb",
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": true,
+      "PropertyInspectorPath": "propertyInspector/index.html",
+      "States": [
+        { "Image": "icons/brb", "Title": "", "ShowTitle": false }
+      ]
+    },
+    {
+      "UUID": "app.twir.streamdeck.song-requests",
+      "Name": "Song Requests",
+      "Tooltip": "Control Twir Song Requests (Play/Pause, Skip, Play Next, Volume +/- & Dial, Clear Queue, Current Track)",
+      "Icon": "icons/songs",
+      "Controllers": ["Keypad", "Encoder"],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": true,
+      "PropertyInspectorPath": "propertyInspector/index.html",
+      "States": [
+        { "Image": "icons/songs", "Title": "", "ShowTitle": false }
+      ]
+    },
+    {
+      "UUID": "app.twir.streamdeck.dudes-safe-mode",
+      "Name": "Dudes Safe Mode",
+      "Tooltip": "Emergency Safe Mode toggle for Twir Dudes custom sprites with live ON/OFF status",
+      "Icon": "icons/dudes",
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": true,
+      "PropertyInspectorPath": "propertyInspector/index.html",
+      "States": [
+        { "Image": "icons/dudes", "Title": "", "ShowTitle": false }
+      ]
+    },
+    {
+      "UUID": "app.twir.streamdeck.toggle",
+      "Name": "Event / Command / Timer Toggle",
+      "Tooltip": "Toggle any Twir Event, Command, or Timer with live ON/OFF sync",
+      "Icon": "icons/toggle",
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": true,
+      "PropertyInspectorPath": "propertyInspector/index.html",
+      "States": [
+        { "Image": "icons/toggle", "Title": "", "ShowTitle": false }
+      ]
+    },
+    {
+      "UUID": "app.twir.streamdeck.variable",
+      "Name": "Variable Counter / Script",
+      "Tooltip": "Increment, decrement, set, or evaluate a Twir Variable (supports Encoder dial & long-press reset)",
+      "Icon": "icons/variable",
+      "Controllers": ["Keypad", "Encoder"],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": true,
+      "PropertyInspectorPath": "propertyInspector/index.html",
+      "States": [
+        { "Image": "icons/variable", "Title": "", "ShowTitle": false }
+      ]
+    },
+    {
+      "UUID": "app.twir.streamdeck.custom-api",
+      "Name": "Custom Twir REST Action",
+      "Tooltip": "Execute any custom Twir REST API endpoint with optional JSON body and value extractor",
+      "Icon": "icons/custom",
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": true,
+      "PropertyInspectorPath": "propertyInspector/index.html",
+      "States": [
+        { "Image": "icons/custom", "Title": "", "ShowTitle": false }
+      ]
+    },
+    {
+      "UUID": "app.twir.streamdeck.dashboard-stats",
+      "Name": "Dashboard Stats KPI",
+      "Tooltip": "Display live viewers, followers, messages, subs, or emotes from Twir (MR !574)",
+      "Icon": "icons/stats",
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": true,
+      "PropertyInspectorPath": "propertyInspector/index.html",
+      "States": [
+        { "Image": "icons/stats", "Title": "", "ShowTitle": false }
+      ]
+    },
+    {
+      "UUID": "app.twir.streamdeck.bot-toggle",
+      "Name": "Bot Platform Toggle",
+      "Tooltip": "Enable or disable the Twir bot on a connected platform (MR !574)",
+      "Icon": "icons/bot",
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "SupportedInMultiActions": true,
+      "PropertyInspectorPath": "propertyInspector/index.html",
+      "States": [
+        { "Image": "icons/bot", "Title": "", "ShowTitle": false }
+      ]
+    }
+  ]
+}

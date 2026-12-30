@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Twir Stream Deck</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 12px;
+      background: #1b1d24;
+      color: #eef1f8;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      font-size: 13px;
+    }
+    .box {
+      background: #232733;
+      border: 1px solid #32384b;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #777e90;
+    }
+    .dot.on {
+      background: #2ee59d;
+      box-shadow: 0 0 6px #2ee59d;
+    }
+    .meta {
+      color: #9aa3b8;
+      font-size: 11px;
+      margin-bottom: 10px;
+      word-break: break-all;
+    }
+    label {
+      display: block;
+      font-size: 11px;
+      color: #9aa3b8;
+      margin-bottom: 4px;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid #32384b;
+      background: #171a22;
+      color: #eef1f8;
+      margin-bottom: 8px;
+    }
+    button {
+      width: 100%;
+      cursor: pointer;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #7c6cff;
+      background: #7c6cff;
+      color: #fff;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    button:hover {
+      background: #6c5bf0;
+    }
+    .hint {
+      font-size: 11px;
+      color: #9aa3b8;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="status">
+      <span id="dot" class="dot"></span>
+      <span id="statusText">Connecting to Twir plugin…</span>
+    </div>
+    <div class="meta" id="metaText">Waiting for plugin status…</div>
+    <button id="openStudioBtn" onclick="openConfigurator()">Open Twir Studio Configurator</button>
+    <div class="hint">
+      Sign in with OAuth 2.1, select channel (<code>X-Channel-ID</code>), pick Events/Commands/Variables,
+      customize SVG templates &amp; colors, and test live previews in Studio.
+    </div>
+  </div>
+
+  <div class="box">
+    <label for="quickLabel">Quick Button Label</label>
+    <input id="quickLabel" placeholder="e.g. BRB {{brb.status}}" oninput="sendQuickLabel(this.value)" />
+  </div>
+
+  <script>
+    let websocket = null;
+    let actionInfo = null;
+    let configuratorUrl = "http://127.0.0.1:38417";
+
+    function connectElgatoStreamDeckSocket(inPort, inPropertyInspectorUUID, inRegisterEvent, inInfo, inActionInfo) {
+      actionInfo = JSON.parse(inActionInfo);
+      websocket = new WebSocket("ws://127.0.0.1:" + inPort);
+
+      websocket.onopen = () => {
+        websocket.send(JSON.stringify({
+          event: inRegisterEvent,
+          uuid: inPropertyInspectorUUID,
+        }));
+        sendToPlugin({ command: "getStatus" });
+      };
+
+      websocket.onmessage = (evt) => {
+        const msg = JSON.parse(evt.data);
+        if (msg.event === "sendToPropertyInspector" && msg.payload) {
+          applyStatus(msg.payload);
+        }
+      };
+    }
+
+    function sendToPlugin(payload) {
+      if (!websocket || !actionInfo) return;
+      websocket.send(JSON.stringify({
+        action: actionInfo.action,
+        event: "sendToPlugin",
+        context: actionInfo.context,
+        payload,
+      }));
+    }
+
+    function applyStatus(p) {
+      if (p.configuratorUrl) configuratorUrl = p.configuratorUrl;
+      const dot = document.getElementById("dot");
+      const statusText = document.getElementById("statusText");
+      const metaText = document.getElementById("metaText");
+
+      if (p.authenticated) {
+        dot.classList.add("on");
+        statusText.textContent = "Connected to Twir";
+      } else {
+        dot.classList.remove("on");
+        statusText.textContent = "Sign-in required";
+      }
+
+      metaText.textContent = `Instance: ${p.apiBaseUrl || "https://twir.app"}` +
+        (p.activeChannelId ? ` • Channel: ${p.activeChannelId}` : " • Own channel");
+
+      const labelInput = document.getElementById("quickLabel");
+      if (p.slotConfig && p.slotConfig.visual && document.activeElement !== labelInput) {
+        labelInput.value = p.slotConfig.visual.label || "";
+      }
+    }
+
+    function openConfigurator() {
+      sendToPlugin({ command: "openConfigurator" });
+      if (websocket) {
+        websocket.send(JSON.stringify({
+          event: "openUrl",
+          payload: { url: configuratorUrl },
+        }));
+      }
+    }
+
+    let labelTimer = null;
+    function sendQuickLabel(val) {
+      clearTimeout(labelTimer);
+      labelTimer = setTimeout(() => {
+        sendToPlugin({ command: "quickLabel", label: val });
+      }, 250);
+    }
+  </script>
+</body>
+</html>
