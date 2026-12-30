@@ -1,30 +1,47 @@
-# Twir Stream Deck (`twir-streamdeck`)
+# Twir Stream Deck
 
-Official, deeply customizable cross-deck Stream Deck plugin for **Twir** written in Rust (edition 2024).
+Кроссплатформенный нативный плагин на Rust для управления **Twir** с любых Stream Deck устройств — **OpenDeck** (включая **Fifine AmpliGame D6**), **Elgato Stream Deck** и **StreamDock** — со встроенным **Web Configurator** и **Virtual Web Deck**, без Python и Node.js.
 
-Works natively with **OpenDeck** (including **Fifine AmpliGame D6**), **Elgato Stream Deck**, and **StreamDock** via the OpenAction `.sdPlugin` protocol, and ships with an embedded **Rich Web Configurator** and **Virtual Web Deck** — zero Python or Node.js runtime required.
+## Возможности
 
-## Workspace Architecture
+- **Работа на любых деках** — стандартный протокол OpenAction `.sdPlugin` (`SDKVersion: 2`), кросс-дековое ядро `ButtonSlot` и поддержка рендера как PNG (OpenDeck / Elgato / Web), так и JPEG с поворотом на 180° (для будущих Direct USB HID адаптеров).
+- **8 готовых экшенов для Twir** — BRB Start/Stop, Song Requests (Play/Pause, Skip, Play Next, Volume +/- и энкодер, Clear Queue, Current Track), Dudes Safe Mode, универсальный Toggle для Events/Commands/Timers, Variable Counter/Script (с энкодером и long-press сбросом), Custom Twir REST Action (с JSONPath/JSON Pointer), Dashboard Stats KPI и Bot Platform Toggle.
+- **Глубокая визуальная кастомизация** — 5 встроенных SVG-шаблонов (`icon_label`, `toggle`, `counter`, `progress`, `custom_svg`), подстановка `{{placeholder}}`-переменных, отдельные стили для 5 состояний (`idle`, `active`, `offline`, `loading`, `error`), 16 векторных иконок и live-рендер через `resvg` + `tiny-skia`.
+- **Встроенная студия (`--studio`)** — локальный HTTP-сервер на `127.0.0.1` с визуальным редактором кнопок, живым превью, автообнаружением каналов/команд/ивентов/таймеров/переменных Twir и виртуальной декой в браузере.
+- **Безопасный OAuth 2.1 + PKCE (`S256`)** — динамическая регистрация клиента (`POST /api/oauth/register`), loopback-callback, single-flight ротация refresh-токенов без риска отзыва семейства и атомарная запись токенов с правами `0600`.
+- **Self-hosted и мульти-канал** — поддержка собственного инстанса Twir (`api_base_url`) и переключения целевого канала через `X-Channel-ID` (для модераторов и владельцев нескольких каналов).
+- **Совместимость с Multi-Action** — все экшены объявляют `SupportedInMultiActions: true`, чтобы комбинировать действия Twir с OBS и другими плагинами на одной кнопке.
 
-| Crate | Purpose |
-|---|---|
-| `crates/twir-deck-core` | Hardware-independent core: OAuth 2.1 + PKCE (`S256`) loopback client with single-flight refresh mutex & atomic token storage, typed Twir REST client (`twir.app/api` + configurable `api_base_url` + `X-Channel-ID`), `ButtonSlot` abstraction, `ActionEngine`, `SlotFrameCache`, `PressDetector`. |
-| `crates/twir-deck-render` | Pure-Rust SVG → PNG / 180°-rotated JPEG button renderer (`resvg` + `tiny-skia` + `image`) with `IconLabel`, `Toggle`, `Counter`, `Progress`, and `CustomSvg` templates, `{{placeholder}}` interpolation, per-state theming (`idle`/`active`/`offline`/`loading`/`error`), and content-hash caching. |
-| `crates/twir-deck-server` | Embedded local Axum HTTP server (`127.0.0.1`) serving the Rich Web Configurator SPA, live SVG→PNG preview endpoint, OAuth login flow, Twir resource discovery, and Virtual Web Deck. |
-| `crates/twir-deck-openaction` | Native OpenAction `.sdPlugin` binary (`twir-streamdeck-plugin`) + static icon generator (`twir-render-icons`). All actions declare `SupportedInMultiActions: true`. |
+## Стек технологий
 
-## Quick Start
+| Слой              | Технологии                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| Язык и сборка     | Rust (edition 2024), Cargo workspace (4 крейта), `unsafe_code = "forbid"`                     |
+| Ядро и сеть       | `tokio`, `reqwest` (`rustls-tls`), `serde` / `serde_json`, `sha2`, `url`, `chrono`, `uuid`    |
+| Рендер кнопок     | `resvg` + `tiny-skia` + `image` (PNG / JPEG 180°), `fontdb` (системные шрифты)                |
+| Встроенная студия | `axum` 0.8 (`127.0.0.1`), `tower-http`, встроенный SPA (`static/index.html`)                  |
+| Хост-адаптер      | `openaction` 2.8 (OpenDeck, Elgato Stream Deck, StreamDock), `tracing` / `tracing-subscriber` |
 
-```bash
-# Run unit tests & lints
-cargo test --workspace
-cargo clippy --workspace --all-targets -- -D warnings
+## Структура репозитория
 
-# Build & install into OpenDeck (~/.config/opendeck/plugins/app.twir.streamdeck.sdPlugin)
-./scripts/install-opendeck.sh
+Cargo-воркспейс из четырёх крейтов, ресурсов `.sdPlugin` и скрипта установки:
 
-# Or launch standalone Web Configurator & Virtual Deck without OpenDeck
-cargo run -p twir-deck-openaction --bin twir-streamdeck-plugin -- --studio
-```
+- `crates/twir-deck-core/` — железонезависимое ядро: `AppConfig` / `ConfigStore`, OAuth 2.1 + PKCE (`OAuthManager`), типизированный REST-клиент `TwirClient`, `ButtonSlot`, `ActionEngine`, `SlotFrameCache`, `PressDetector`
+- `crates/twir-deck-render/` — чисто-Rust SVG → PNG/JPEG рендерер (`ButtonRenderer`), 5 шаблонов, `{{placeholder}}`-интерполятор и 16 встроенных векторных иконок
+- `crates/twir-deck-server/` — встроенный Axum HTTP-сервер (`127.0.0.1:38417`) для Web Configurator, живого превью и Virtual Web Deck
+- `crates/twir-deck-openaction/` — нативный бинарник `.sdPlugin` (`twir-streamdeck-plugin`), 8 OpenAction экшенов, пресеты и генератор статических иконок (`twir-render-icons`)
+- `plugin/` — манифест `manifest.json`, статические PNG-иконки и тонкий `propertyInspector/index.html`
+- `scripts/` — скрипт сборки и установки `install-opendeck.sh`
 
-See [docs/DESIGN.md](docs/DESIGN.md) for the full architecture and contribution roadmap.
+## Документация
+
+| Файл                                               | О чём                                                                                    |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [docs/getting-started.md](docs/getting-started.md) | Быстрый старт, установка в OpenDeck (в т.ч. Fifine D6), режим `--studio`, тесты и советы |
+| [docs/configuration.md](docs/configuration.md)     | `config.json`, `tokens.json`, переменные окружения, OAuth 2.1 + PKCE и self-hosted Twir  |
+| [docs/architecture.md](docs/architecture.md)       | Слои, диаграмма потоков, `ButtonSlot`, single-flight OAuth, рендер и добавление адаптера |
+| [docs/actions.md](docs/actions.md)                 | Все 8 экшенов, пресеты, 5 SVG-шаблонов, состояния, `{{placeholder}}`-переменные и иконки |
+| [docs/api.md](docs/api.md)                         | Локальный HTTP API студии, протокол Property Inspector и контракт с Twir REST / SSE API  |
+| [docs/backlog.md](docs/backlog.md)                 | Дорожная карта, интеграция с Twir MR `!577` (SSE + оверлеи/алерты) и релизный пайплайн   |
+| [docs/DESIGN.md](docs/DESIGN.md)                   | Исходный дизайн-документ и архитектурное обоснование                                     |
+| [AGENTS.md](AGENTS.md)                             | Правила, инварианты и карта репозитория для AI-агентов                                   |
