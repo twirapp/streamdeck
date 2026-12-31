@@ -62,7 +62,7 @@ jobs:
 
           root = Path(".").resolve()
           md_files = sorted(
-              p for p in [root / "README.md", root / "AGENTS.md", *root.glob("docs/**/*.md")]
+              p for p in [root / "README.md", root / "README.ru.md", root / "AGENTS.md", *root.glob("docs/**/*.md")]
               if p.is_file()
           )
           link_re = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")

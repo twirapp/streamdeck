@@ -1,3 +1,5 @@
+**English** | [Русский](ru/backlog.md)
+
 # Roadmap & Technical Backlog
 
 Completed milestones and planned follow-up improvements for **Twir Stream Deck**.

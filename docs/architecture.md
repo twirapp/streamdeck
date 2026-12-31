@@ -1,3 +1,5 @@
+**English** | [Русский](ru/architecture.md)
+
 # Architecture
 
 Twir Stream Deck compiles to a single native Rust binary with zero external runtimes (no Python or Node.js). Domain logic, OAuth, Twir REST & GraphQL WebSocket clients, and SVG button rendering are completely decoupled from OpenAction, so the same core powers **OpenDeck** (including Fifine AmpliGame D6), **Elgato Stream Deck**, **StreamDock**, the embedded **Virtual Web Deck**, and future Direct USB HID adapters.

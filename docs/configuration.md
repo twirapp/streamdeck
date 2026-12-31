@@ -1,3 +1,5 @@
+**English** | [Русский](ru/configuration.md)
+
 # Configuration & OAuth
 
 Twir Stream Deck stores configuration and OAuth tokens locally in separate files written atomically (temporary file → `0600` permissions on Unix → `fsync` → `rename`).

@@ -1,33 +1,40 @@
-English | [Русский (Быстрый старт)](docs/ru/getting-started.md)
+**English** | [Русский](README.ru.md)
 
 # Twir Stream Deck
 
-Control your **[Twir](https://twir.app)** overlays, alerts, TTS, Song Requests, giveaways, stream presets, counters, and live channel stats right from your Stream Deck — with real-time keycap updates, a built-in visual **Web Configurator Studio**, and zero extra runtimes (no Python or Node.js required).
+Control your **[Twir](https://twir.app)** overlays, alerts, TTS, Song Requests, giveaways, stream presets, counters, and live channel stats right from your Stream Deck — with live keycap updates, a built-in **Web Configurator Studio**, and zero extra runtimes (no Python or Node.js required).
 
-## Supported Hardware & Software
+## Quick Start (3 Steps — No Coding Needed)
 
-Works out of the box with both **Elgato Stream Deck** and **[OpenDeck](https://github.com/nekename/OpenDeck)** on **Windows**, **macOS (Apple Silicon & Intel)**, and **Linux**:
-
-- **Elgato Stream Deck** (Mini, MK.2, XL, Neo, Stream Deck+, Pedal)
-- **Fifine AmpliGame D6** (via OpenDeck)
-- **Loupedeck** & **Razer Stream Controller** (via OpenDeck)
-- **Ajazz / Mirabox / StreamDock** and any OpenDeck-compatible controller
-- **Virtual Web Deck** in your browser (test and trigger buttons even without physical hardware)
-
-## Quick 3-Step Install (No Coding Needed)
-
-1. **Download the latest release** from [GitHub Releases](https://github.com/twirapp/streamdeck/releases/latest):
+1. **Download & install the latest release** from **[GitHub Releases](https://github.com/twirapp/streamdeck/releases/latest)**:
    - **Elgato Stream Deck (Windows / macOS):** download `app.twir.streamdeck-vX.Y.Z.streamDeckPlugin` and **double-click** it to install.
-   - **OpenDeck (Linux / Windows / macOS):** download `app.twir.streamdeck-vX.Y.Z.sdPlugin.zip`, open OpenDeck → **Plugins** → **Install from File** (or extract `app.twir.streamdeck.sdPlugin/` into your OpenDeck `plugins` folder) and restart OpenDeck.
-2. **Drag any Twir button onto your deck** from the **Twir** category in Stream Deck or OpenDeck.
-3. **Click _Open Twir Studio Configurator_** in the right-hand panel, hit **Sign in with Twir**, and customize your buttons with live previews in your browser (`http://127.0.0.1:38417`).
+   - **OpenDeck (Linux / Windows / macOS — Fifine AmpliGame D6, Loupedeck, StreamDock, Elgato):** download `app.twir.streamdeck-vX.Y.Z.sdPlugin.zip`, open OpenDeck → **Plugins** → **Install from File** (or extract `app.twir.streamdeck.sdPlugin/` into your `plugins` folder) and restart OpenDeck.
+2. **Drag a Twir button & sign in:**
+   - Drag any action from the **Twir** category onto your deck.
+   - Click **Open Twir Studio Configurator** in the right-hand panel, then hit **Sign in with Twir** in your browser (`http://127.0.0.1:38417`).
+3. **Add your first buttons:**
+   - Customize labels, colors, icons, and templates with live keycap previews — or copy-paste ready-made layouts and button recipes in seconds.
 
-> Need step-by-step instructions (including **Fifine AmpliGame D6** setup on Linux, macOS Gatekeeper / Windows SmartScreen, and troubleshooting)? Read the **[Getting Started Guide](docs/getting-started.md)**.
-> Want ready-to-use layouts and copy-paste button settings? Jump straight to the **[Examples & Recipes Cookbook](docs/examples.md)**.
+**Start here:**
+- **[Getting Started Guide](docs/getting-started.md)** — full install walkthrough, **Fifine AmpliGame D6** Linux setup (`udev`), macOS Gatekeeper / Windows SmartScreen, `--studio` Virtual Web Deck, and FAQ
+- **[Examples & Recipes Cookbook](docs/examples.md)** — ready-to-use 6-key & 15-key layouts plus 12 copy-paste Studio recipes (Viewers, 5-min BRB countdown, TTS mute, Stream Presets, Death Counter, Song Requests, Donation Goal, Giveaways, Alerts, and more)
 
-## 13 Built-In Actions
+---
 
-All actions support **Multi-Actions** (combine Twir actions with OBS scene switches on a single button) and render crisp live icons, counters, countdowns, and progress bars directly onto your keys.
+## Works With
+
+- **Elgato Stream Deck** (Mini, MK.2, XL, Neo, Stream Deck+, Pedal) on Windows & macOS
+- **Fifine AmpliGame D6**, **Loupedeck**, **Razer Stream Controller**, **Ajazz / Mirabox / StreamDock** via [OpenDeck](https://github.com/nekename/OpenDeck) on Linux, Windows & macOS
+- **Virtual Web Deck** in your browser (design and trigger buttons even without physical hardware)
+
+## What You Can Control
+
+- **13 built-in Twir actions** — live KPIs, BRB `MM:SS` countdown, Song Requests, TTS mute/volume, one-click Stream Info presets, Donation Goal progress bar, End Credits roll, Alert Box mute/test, Giveaways, Command/Timer/Keyword/Event toggles, Variable counters/scripts, Dudes Safe Mode, and Custom REST API calls (all **Multi-Action** compatible).
+- **Real-time sync & crisp visuals** — instant GraphQL WebSocket updates (with automatic REST polling fallback), 5 SVG templates, 21 vector icons, live `{{placeholders}}`, and per-state colors.
+- **Secure & flexible** — one-click OAuth 2.1 + PKCE sign-in, private local storage (`0600`), moderator multi-channel switching (`X-Channel-ID`), and self-hosted Twir support.
+
+<details>
+<summary><strong>All 13 Built-In Actions (Full Reference Table)</strong></summary>
 
 | Action                                     | What it does                                                                              | Dial / Encoder |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------- | -------------- |
@@ -45,29 +52,29 @@ All actions support **Multi-Actions** (combine Twir actions with OBS scene switc
 | **Dudes Safe Mode**                        | One-press emergency Safe Mode toggle for Twir Dudes custom sprites                        | —              |
 | **Custom Twir REST Action**                | Call any Twir REST API endpoint and extract a value onto the button via JSON path         | —              |
 
-## Highlights
+</details>
 
-- **Real-Time Sync (`graphql-transport-ws`):** Instant live button updates over Twir's GraphQL WebSocket with automatic REST polling fallback for older Twir instances.
-- **Visual Customization:** 5 built-in SVG templates (`icon_label`, `toggle`, `counter`, `progress`, `custom_svg`), 21 crisp vector icons, `{{placeholder}}` live variables, and per-state colors (`idle`, `active`, `offline`, `loading`, `error`).
-- **Secure OAuth 2.1 + PKCE (`S256`):** One-click browser sign-in with automatic client registration, safe refresh-token rotation, and private local storage (`0600`).
-- **Multi-Channel & Self-Hosted Ready:** Manage your own channel or channels you moderate (`X-Channel-ID`), or point the plugin at a self-hosted Twir server.
+---
 
-## Documentation
+## More Documentation & Developers
 
-| Guide                                                          | Contents                                                                                      |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| [Getting Started](docs/getting-started.md)                     | Release install (Elgato & OpenDeck), Fifine D6 setup, OAuth login, `--studio`, troubleshooting |
-| [Examples & Recipes Cookbook](docs/examples.md)                | 6-key & 15-key deck layouts plus copy-paste settings for every streamer action                |
-| [Actions & Visual Templates](docs/actions.md)                  | Complete reference for all 13 actions, 5 SVG templates, 21 icons, states, and `{{vars}}`      |
-| [Configuration & OAuth](docs/configuration.md)                 | `config.json`, `tokens.json`, environment variables, OAuth 2.1 + PKCE, and self-hosted Twir   |
-| [Architecture](docs/architecture.md)                           | Workspace crates, event flow, cross-deck `ButtonSlot`, GraphQL WS realtime, and SVG renderer  |
-| [API & Protocols](docs/api.md)                                 | Local Studio HTTP API, Property Inspector commands, Twir REST endpoints, and GraphQL WS       |
-| [Roadmap & Backlog](docs/backlog.md)                           | Completed milestones and upcoming enhancements                                                |
-| [Русский быстрый старт](docs/ru/getting-started.md)            | Краткая инструкция по установке и запуску на русском языке                                    |
+| Guide                                                      | Contents                                                                                      |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [Getting Started](docs/getting-started.md)                 | Release install (Elgato & OpenDeck), Fifine D6 setup, OAuth login, `--studio`, troubleshooting |
+| [Examples & Recipes Cookbook](docs/examples.md)            | 6-key & 15-key deck layouts plus 12 copy-paste Studio recipes                                 |
+| [Actions & Visual Templates](docs/actions.md)              | Complete reference for all 13 actions, 5 SVG templates, 21 icons, states, and `{{vars}}`      |
+| [Configuration & OAuth](docs/configuration.md)             | `config.json`, `tokens.json`, environment variables, OAuth 2.1 + PKCE, and self-hosted Twir   |
+| [Architecture](docs/architecture.md)                       | Workspace crates, event flow, cross-deck `ButtonSlot`, GraphQL WS realtime, and SVG renderer  |
+| [API & Protocols](docs/api.md)                             | Local Studio HTTP API, Property Inspector commands, Twir REST endpoints, and GraphQL WS       |
+| [Roadmap & Backlog](docs/backlog.md)                       | Completed milestones and upcoming enhancements                                                |
+| [Документация на русском](README.ru.md)                    | Полная русская версия README и всех руководств (`docs/ru/`)                                   |
 
-## Building from Source (Developers)
+<details>
+<summary><strong>Building from Source & Developer Info</strong></summary>
 
 Most users should download a pre-built release above. To build locally instead, install [Rust](https://www.rust-lang.org/tools/install) (edition 2024, latest stable):
+
+- **Stack:** Rust Cargo workspace (`twir-deck-core`, `twir-deck-render`, `twir-deck-server`, `twir-deck-openaction`), `openaction`, `axum`, `reqwest` (`rustls`), `tokio-tungstenite`, `resvg` + `tiny-skia`. Zero external runtimes.
 
 ```bash
 git clone https://github.com/twirapp/streamdeck.git twir-streamdeck
@@ -82,4 +89,6 @@ To test the Web Configurator Studio and Virtual Web Deck without physical hardwa
 cargo run -p twir-deck-openaction --bin twir-streamdeck-plugin -- --studio
 ```
 
-See [docs/getting-started.md](docs/getting-started.md#option-b-building-from-source-developers) and [AGENTS.md](AGENTS.md) for developer commands, crate boundaries, and contribution guidelines.
+See [docs/getting-started.md](docs/getting-started.md#option-b-building-from-source-developers), [docs/architecture.md](docs/architecture.md), and [AGENTS.md](AGENTS.md) for developer commands, crate boundaries, and contribution guidelines.
+
+</details>

@@ -1,3 +1,5 @@
+**English** | [Русский](ru/actions.md)
+
 # Actions & Visual Templates
 
 All 13 actions are declared in [`plugin/manifest.json`](../plugin/manifest.json) under plugin UUID `app.twir.streamdeck` with two important flags:

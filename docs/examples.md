@@ -1,3 +1,5 @@
+**English** | [Русский](ru/examples.md)
+
 # Examples & Recipes Cookbook
 
 Ready-to-use Stream Deck layouts and copy-paste button recipes for **Twir Stream Deck Studio** (`http://127.0.0.1:38417`). Every field name, template, icon, and `{{placeholder}}` below matches the exact controls inside Studio.

@@ -1,3 +1,5 @@
+**English** | [Русский](ru/getting-started.md)
+
 # Getting Started
 
 This guide walks you through installing **Twir Stream Deck**, signing in to your Twir account, and setting up your first buttons — no terminal or coding experience required.

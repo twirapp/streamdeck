@@ -1,3 +1,5 @@
+**English** | [Русский](ru/api.md)
+
 # API & Protocols
 
 Twir Stream Deck exposes one local loopback API and talks to Twir over HTTPS REST and GraphQL WebSocket:

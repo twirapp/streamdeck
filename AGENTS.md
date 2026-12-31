@@ -20,7 +20,7 @@ Zero external runtimes (no Python or Node.js bundled in `.sdPlugin`).
 | `.sdPlugin` manifest & PI       | `plugin/manifest.json`, `plugin/propertyInspector/index.html`, `plugin/icons/`            |
 | Local OpenDeck install script   | `scripts/install-opendeck.sh`                                                             |
 | CI & cross-platform releases    | `.github/workflows/ci.yml`, `.github/workflows/release.yml`                               |
-| Documentation                   | `README.md`, `docs/{getting-started,examples,actions,configuration,architecture,api,backlog,DESIGN}.md`, `docs/ru/getting-started.md` |
+| Documentation                   | `README.md`, `README.ru.md`, `docs/{getting-started,examples,actions,configuration,architecture,api,backlog,DESIGN}.md`, `docs/ru/{getting-started,examples,actions,configuration,architecture,api,backlog}.md` |
 
 ## ARCHITECTURAL CONTRACT
 
@@ -40,7 +40,7 @@ Invariants (details in [docs/architecture.md](docs/architecture.md)):
    - `actions.rs` (`define_twir_action!`) + `main.rs` (`openaction::register_action`);
    - `bin/render_icons.rs` + `plugin/manifest.json` (`SupportedInMultiActions: true`, `DisableAutomaticStates: true`, distinct cross-platform `CodePath*` entries kept in sync with `scripts/install-opendeck.sh` and `.github/workflows/release.yml`);
    - `twir-deck-server` (`static/index.html`, `/api/resources/{kind}`, preview demo vars);
-   - `docs/actions.md`, `docs/examples.md`, and `docs/api.md`.
+   - `docs/actions.md`, `docs/examples.md`, `docs/api.md` and their Russian mirrors in `docs/ru/`.
 6. **Frame deduplication & XML safety:** Outgoing button frames are deduplicated via `SlotFrameCache` using SHA-256 of `ButtonRenderInput`; user text and colors in SVG templates always pass through `xml_escape` and `sanitize_color`.
 7. **Logs on `stderr` only:** `tracing_subscriber` writes strictly to `stderr` so `stdout` stays clean (an initial startup line is permitted in `--studio` mode).
 
