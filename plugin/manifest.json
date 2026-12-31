@@ -3,22 +3,26 @@
   "Description": "Official customizable cross-deck Stream Deck plugin for Twir (Live Stats, BRB Countdown, Song Requests, TTS, Stream Info Presets, Donation Goal, End Credits, Alert Boxes, Giveaways, Toggles, Variables, Dudes Safe Mode, Custom REST API)",
   "Author": "Twir Contributors",
   "Version": "0.2.0",
+  "URL": "https://github.com/twirapp/streamdeck",
   "PluginUUID": "app.twir.streamdeck",
   "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "6.0"
+  },
   "Icon": "icons/plugin",
   "Category": "Twir",
   "CategoryIcon": "icons/plugin",
   "PropertyInspectorPath": "propertyInspector/index.html",
+  "CodePath": "bin/twir-streamdeck-plugin-macos",
   "CodePaths": {
-    "x86_64-unknown-linux-gnu": "bin/twir-streamdeck-plugin",
-    "aarch64-unknown-linux-gnu": "bin/twir-streamdeck-plugin",
-    "x86_64-pc-windows-msvc": "bin/twir-streamdeck-plugin.exe",
-    "x86_64-apple-darwin": "bin/twir-streamdeck-plugin",
-    "aarch64-apple-darwin": "bin/twir-streamdeck-plugin"
+    "x86_64-unknown-linux-gnu": "bin/twir-streamdeck-plugin-linux-x86_64",
+    "x86_64-pc-windows-msvc": "bin/twir-streamdeck-plugin-windows-x86_64.exe",
+    "x86_64-apple-darwin": "bin/twir-streamdeck-plugin-macos",
+    "aarch64-apple-darwin": "bin/twir-streamdeck-plugin-macos"
   },
-  "CodePathLin": "bin/twir-streamdeck-plugin",
-  "CodePathWin": "bin/twir-streamdeck-plugin.exe",
-  "CodePathMac": "bin/twir-streamdeck-plugin",
+  "CodePathLin": "bin/twir-streamdeck-plugin-linux-x86_64",
+  "CodePathWin": "bin/twir-streamdeck-plugin-windows-x86_64.exe",
+  "CodePathMac": "bin/twir-streamdeck-plugin-macos",
   "OS": [
     { "Platform": "linux" },
     { "Platform": "windows", "MinimumVersion": "10" },

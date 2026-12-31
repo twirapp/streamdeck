@@ -1,30 +1,31 @@
-# Технический бэклог и дорожная карта
+# Roadmap & Technical Backlog
 
-Список запланированных улучшений и follow-up задач после интеграции с Twir MR `!577` (`v0.2.0`).
+Completed milestones and planned follow-up improvements for **Twir Stream Deck**.
 
-## Завершено в `v0.2.0` (интеграция с Twir MR `!577`)
+## Shipped
 
-- **Real-time GraphQL WebSocket (`graphql-transport-ws`):** подключён `/api/query` с OAuth `Bearer` + `X-Channel-ID`, динамическими подписками, `ping`/`pong`, ротацией токенов и автоматическим фоллбэком на REST-поллинг для серверов без `!577`.
-- **Живой таймер BRB:** подключён `GET /v1/channels/overlays/brb/state` + `overlaysBeRightBackStart` / `overlaysBeRightBackStop` + локальный посекундный отсчёт `MM:SS` без лишних запросов к сети.
-- **Обновлённый набор экшенов (13 кнопок):** добавлены `TTS Control`, `Stream Info Preset`, `Donation Goal`, `End Credits Roll`, `Alert Box`, `Giveaway`, поддержка `Keyword` в `Resource Toggle` и `Uptime` в `Live Stats`; удалён рискованный `Bot Platform Toggle`.
-- **Обновлён `client_uri`** в динамической регистрации OAuth-клиента (`https://github.com/twirapp/streamdeck`).
+### `v0.2.0` — Real-Time GraphQL Subscriptions & Twir MR `!577`
+- **Real-time GraphQL WebSocket (`graphql-transport-ws`):** Connected `/api/query` with OAuth `Bearer` + `X-Channel-ID`, dynamic topic multiplexing, `ping`/`pong`, single-flight token rotation, and automatic REST polling fallback for older Twir servers.
+- **Live BRB Countdown:** Integrated `GET /v1/channels/overlays/brb/state`, `overlaysBeRightBackStart` / `overlaysBeRightBackStop`, and a zero-network 1-second local `MM:SS` ticker.
+- **Expanded 13-Action Suite:** Added `TTS Control`, `Stream Info Preset`, `Donation Goal`, `End Credits Roll`, `Alert Box`, `Giveaway`, `Keyword` support in `Resource Toggle`, and `Uptime` in `Live Stats`.
+- **Cross-Platform CI & Release Packaging:** Added GitHub Actions CI (`ci.yml`) and cross-platform Release packaging (`release.yml`) building native Linux (`x86_64`), Windows (`x86_64`), and universal macOS (`arm64` + `x86_64`) `.sdPlugin.zip` and `.streamDeckPlugin` bundles with `SHA256SUMS.txt`.
 
-## Фаза 1: Расширения на стороне Twir API
+## Phase 1: Twir API Extensions
 
-- **TTS Skip REST-эндпоинт:** в Twir MR `!577` REST-поверхность TTS содержит `GET` и `PATCH /v1/channels/overlays/tts` (пропуск текущей речи пока доступен только через чат-команду / внутреннюю подписку `overlaysTTSSkip`). После добавления `POST /v1/channels/overlays/tts/skip` в `twir` можно добавить режим `Skip` прямо в `TtsControl`.
-- **Поиск категорий в студии:** автодополнение `category_id` по названию игры в редакторе `Stream Info Preset` (как только появится OAuth REST-эндпоинт поиска категорий).
-- **Обложка трека Now Playing:** опциональная подгрузка и кэширование обложки `imageUrl` из `nowPlayingCurrentTrack` на фон кнопки `Song Requests`.
+- **TTS Skip REST Endpoint:** Once `POST /v1/channels/overlays/tts/skip` lands in Twir, add a `Skip` mode directly to `TtsControl`.
+- **Category Search Autocomplete in Studio:** Add live game/category lookup for `Stream Info Preset` once an OAuth REST search endpoint is exposed.
+- **Now Playing Album Art:** Optional cached fetch of `imageUrl` from `nowPlayingCurrentTrack` as a button background on `Song Requests`.
 
-## Фаза 2: UX, кастомизация и надёжность
+## Phase 2: UX, Customization & Hardening
 
-- **Хранение токенов в системном keyring:** опциональный бэкенд `TokenStorage` поверх Secret Service (Linux) / Keychain (macOS) / Credential Manager (Windows) с фоллбэком на `AtomicFileTokenStorage` (`0600`).
-- **Профили и экспорт/импорт:** экспорт/импорт наборов кнопок (`slots` + темы) в JSON-файл прямо из Web Configurator для обмена пресетами между стримерами.
-- **Локализация UI (RU / EN):** переключатель языка в Web Configurator и Property Inspector.
-- **Продвинутый детектор нажатий:** добавить `DoublePress` (если потребуется для отдельных экшенов без задержки обычного тапа по умолчанию).
-- **Улучшение безопасности `CustomSvg`:** ограничить размер пользовательского SVG и отклонять внешние `<image href="http...">` перед передачей в `resvg`.
+- **OS Keyring Token Storage:** Optional `TokenStorage` backend using Secret Service (Linux) / Keychain (macOS) / Credential Manager (Windows) with fallback to `AtomicFileTokenStorage` (`0600`).
+- **Profile Export / Import:** Export and import button layouts (`slots` + themes) as JSON files right inside Web Configurator Studio so streamers can share presets.
+- **Studio UI Localization (EN / RU):** Language switcher inside Web Configurator Studio and Property Inspector.
+- **Extended Press Detector:** Optional `DoublePress` trigger for actions that opt in without adding latency to default short presses.
+- **`CustomSvg` Hardening:** Enforce a size cap on user-supplied SVG markup and reject external `<image href="http...">` references before rasterizing in `resvg`.
 
-## Фаза 3: Дистрибуция и дополнительные адаптеры
+## Phase 3: Distribution & Additional Adapters
 
-- **GitHub Actions Release Pipeline:** кроссплатформенная сборка бинарников под `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`, `x86_64-apple-darwin`, `aarch64-apple-darwin` и автоматическая упаковка единого архива `app.twir.streamdeck.sdPlugin.zip` в GitHub Releases по тегу `vX.Y.Z`.
-- **Публикация в OpenAction Marketplace** (для установки в 1 клик внутри OpenDeck) и подготовка к Elgato Marketplace.
-- **Direct USB HID адаптер (`twir-deck-hid`, опционально):** прямой драйвер для Fifine AmpliGame D6 (`3142:0060`) и совместимых Mirabox-дек с использованием уже готового `ImageFormat::JpegRotated180` — на случай работы без OpenDeck.
+- **Linux ARM64 (`aarch64-unknown-linux-gnu`) Release Binary:** Add ARM64 Linux builds to the release matrix for Raspberry Pi / ARM Linux streamers.
+- **Marketplace Publishing:** Submit to the **OpenAction Marketplace** (one-click install inside OpenDeck) and prepare for the **Elgato Marketplace** (including macOS notarization and Windows code signing).
+- **Direct USB HID Adapter (`twir-deck-hid`, optional):** Native driver for Fifine AmpliGame D6 (`3142:0060`) and compatible Mirabox decks using the existing `ImageFormat::JpegRotated180` render target for users running without OpenDeck.

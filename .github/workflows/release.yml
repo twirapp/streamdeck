@@ -1,0 +1,238 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            bin_name: twir-streamdeck-plugin
+            artifact_name: bin-linux-x86_64
+            output_name: twir-streamdeck-plugin-linux-x86_64
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bin_name: twir-streamdeck-plugin.exe
+            artifact_name: bin-windows-x86_64
+            output_name: twir-streamdeck-plugin-windows-x86_64.exe
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            bin_name: twir-streamdeck-plugin
+            artifact_name: bin-macos-aarch64
+            output_name: twir-streamdeck-plugin-macos-aarch64
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            bin_name: twir-streamdeck-plugin
+            artifact_name: bin-macos-x86_64
+            output_name: twir-streamdeck-plugin-macos-x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable toolchain (${{ matrix.target }})
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+
+      - name: Build release binary
+        run: >
+          cargo build --release --locked
+          --target ${{ matrix.target }}
+          -p twir-deck-openaction
+          --bin twir-streamdeck-plugin
+
+      - name: Stage binary artifact
+        shell: bash
+        run: |
+          mkdir -p staged
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin_name }}" "staged/${{ matrix.output_name }}"
+
+      - name: Upload platform binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: staged/${{ matrix.output_name }}
+          if-no-files-found: error
+
+  macos-universal:
+    name: Build Universal macOS Binary
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - name: Download macOS arm64 binary
+        uses: actions/download-artifact@v4
+        with:
+          name: bin-macos-aarch64
+          path: macos-bins
+
+      - name: Download macOS x86_64 binary
+        uses: actions/download-artifact@v4
+        with:
+          name: bin-macos-x86_64
+          path: macos-bins
+
+      - name: Combine arm64 and x86_64 with lipo
+        run: |
+          mkdir -p staged
+          lipo -create \
+            macos-bins/twir-streamdeck-plugin-macos-aarch64 \
+            macos-bins/twir-streamdeck-plugin-macos-x86_64 \
+            -output staged/twir-streamdeck-plugin-macos
+          chmod +x staged/twir-streamdeck-plugin-macos
+          lipo -info staged/twir-streamdeck-plugin-macos
+
+      - name: Upload universal macOS binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: bin-macos-universal
+          path: staged/twir-streamdeck-plugin-macos
+          if-no-files-found: error
+
+  package:
+    name: Package Universal .sdPlugin & Release
+    needs:
+      - build
+      - macos-universal
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Linux x86_64 binary
+        uses: actions/download-artifact@v4
+        with:
+          name: bin-linux-x86_64
+          path: downloaded-bins
+
+      - name: Download Windows x86_64 binary
+        uses: actions/download-artifact@v4
+        with:
+          name: bin-windows-x86_64
+          path: downloaded-bins
+
+      - name: Download universal macOS binary
+        uses: actions/download-artifact@v4
+        with:
+          name: bin-macos-universal
+          path: downloaded-bins
+
+      - name: Resolve release version
+        id: meta
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            MANIFEST_VER="$(python3 -c 'import json; print(json.load(open("plugin/manifest.json"))["Version"])')"
+            VERSION="${MANIFEST_VER}-dev.${GITHUB_SHA::7}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Packaging version: v${VERSION}"
+
+      - name: Assemble universal app.twir.streamdeck.sdPlugin bundle
+        run: |
+          BUNDLE="bundle/app.twir.streamdeck.sdPlugin"
+          mkdir -p "$BUNDLE/bin" "$BUNDLE/icons" "$BUNDLE/propertyInspector"
+
+          cp plugin/manifest.json "$BUNDLE/manifest.json"
+          cp plugin/icons/*.png "$BUNDLE/icons/"
+          cp plugin/propertyInspector/index.html "$BUNDLE/propertyInspector/index.html"
+
+          cp downloaded-bins/twir-streamdeck-plugin-linux-x86_64 "$BUNDLE/bin/twir-streamdeck-plugin-linux-x86_64"
+          cp downloaded-bins/twir-streamdeck-plugin-windows-x86_64.exe "$BUNDLE/bin/twir-streamdeck-plugin-windows-x86_64.exe"
+          cp downloaded-bins/twir-streamdeck-plugin-macos "$BUNDLE/bin/twir-streamdeck-plugin-macos"
+
+          chmod +x \
+            "$BUNDLE/bin/twir-streamdeck-plugin-linux-x86_64" \
+            "$BUNDLE/bin/twir-streamdeck-plugin-macos"
+
+      - name: Verify all manifest CodePath* targets exist in bundle
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          bundle = Path("bundle/app.twir.streamdeck.sdPlugin")
+          manifest = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
+
+          paths = []
+          for key in ("CodePath", "CodePathLin", "CodePathWin", "CodePathMac"):
+              val = manifest.get(key)
+              assert val, f"manifest.json missing {key}"
+              paths.append((key, val))
+
+          for triple, val in manifest.get("CodePaths", {}).items():
+              assert val, f"manifest.json CodePaths[{triple}] is empty"
+              paths.append((f"CodePaths.{triple}", val))
+
+          for key, rel in paths:
+              target = bundle / rel
+              assert target.is_file(), f"{key} -> {rel} does not exist in assembled .sdPlugin bundle"
+              assert target.stat().st_size > 0, f"{key} -> {rel} is empty"
+              if not rel.endswith(".exe"):
+                  assert os.access(target, os.X_OK), f"{key} -> {rel} is not executable"
+              print(f"Verified {key}: {rel} ({target.stat().st_size} bytes)")
+          PY
+
+      - name: Create .sdPlugin.zip, .streamDeckPlugin, and SHA256SUMS.txt
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          mkdir -p dist
+
+          (
+            cd bundle
+            zip -r "../dist/app.twir.streamdeck-v${VERSION}.sdPlugin.zip" app.twir.streamdeck.sdPlugin
+          )
+
+          # Elgato Stream Deck .streamDeckPlugin is a ZIP archive whose root contains <UUID>.sdPlugin/
+          cp \
+            "dist/app.twir.streamdeck-v${VERSION}.sdPlugin.zip" \
+            "dist/app.twir.streamdeck-v${VERSION}.streamDeckPlugin"
+
+          (
+            cd dist
+            sha256sum \
+              "app.twir.streamdeck-v${VERSION}.sdPlugin.zip" \
+              "app.twir.streamdeck-v${VERSION}.streamDeckPlugin" \
+              > SHA256SUMS.txt
+          )
+
+          ls -lh dist/
+          cat dist/SHA256SUMS.txt
+
+      - name: Upload release bundle artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: twir-streamdeck-release-v${{ steps.meta.outputs.version }}
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/app.twir.streamdeck-v${{ steps.meta.outputs.version }}.sdPlugin.zip
+            dist/app.twir.streamdeck-v${{ steps.meta.outputs.version }}.streamDeckPlugin
+            dist/SHA256SUMS.txt

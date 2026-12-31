@@ -101,10 +101,10 @@ flowchart TB
 ### 3.3 Авторизация в Twir (`twir.app/api`)
 По коду `apps/api-rs/crates/mcp-oauth`:
 - **Тип клиента:** Public Native OAuth 2.1 Application (PKCE `S256`, без `client_secret`), регистрируется как официальное приложение Twir (или пользователь может указать свой `client_id` / self-hosted origin).
-- **Redirect URI:** `http://127.0.0.1/callback` — в [client.rs](file:///home/lexot/.t3/worktrees/twir/t3-bcd87dd8-23703390f4668dad/apps/api-rs/crates/mcp-oauth/src/client.rs#L246-L269) уже разрешён любой эфемерный порт на loopback (`127.0.0.1:0`), авторизация проходит в один клик в браузере.
+- **Redirect URI:** `http://127.0.0.1/callback` — в `apps/api-rs/crates/mcp-oauth/src/client.rs` уже разрешён любой эфемерный порт на loopback (`127.0.0.1:0`), авторизация проходит в один клик в браузере.
 - **Audience:** `https://twir.app/api` (REST).
 - **Мультиканал:** заголовок `X-Channel-ID` для управления не только своим каналом, но и каналами, где пользователь модератор/редактор.
-- **Критичное требование к refresh-токенам:** в [postgres.rs](file:///home/lexot/.t3/worktrees/twir/t3-bcd87dd8-23703390f4668dad/libs/repositories/rust/mcp_oauth/postgres.rs#L509-L585) действует строгая ротация **без grace window** — повторная отправка старого refresh-токена немедленно отзывает всю семью токенов. В Rust-ядре обязательны:
+- **Критичное требование к refresh-токенам:** в `libs/repositories/rust/mcp_oauth/postgres.rs` действует строгая ротация **без grace window** — повторная отправка старого refresh-токена немедленно отзывает всю семью токенов. В Rust-ядре обязательны:
   1. **Single-flight `tokio::sync::Mutex`** вокруг операции refresh.
   2. **Атомарная запись** новой пары `(access_token, refresh_token)` в системный keyring / зашифрованный файл до освобождения мьютекса.
 
@@ -132,7 +132,7 @@ flowchart TB
 ## 5. Каталог кнопок и виджетов (с привязкой к API Twir)
 
 ### Tier 1 — Работает на текущем OAuth REST (`twir.app/api/v1/*`) уже сегодня
-Проверено по [oauth.rs](file:///home/lexot/.t3/worktrees/twir/t3-bcd87dd8-23703390f4668dad/apps/api-rs/crates/rest/src/oauth.rs):
+Проверено по `apps/api-rs/crates/rest/src/oauth.rs`:
 
 | Категория | Кнопки / Виджеты | REST операции |
 |---|---|---|
@@ -182,7 +182,7 @@ flowchart TB
 - **Шаг 3 (`MR 3/4`) — `feat(api): expose Alert Boxes and Stream Info update in OAuth REST`:**
   - Alert Boxes (список, вкл/выкл бокса, `preview` с `deliverToOverlay: true`), смена названия и категории стрима.
 - **Шаг 4 (`MR 4/4`) — `feat(api): add OAuth SSE realtime stream and user-scoped bearer rate limits`:**
-  - `GET /v1/events/stream` поверх внутренних подписок + бакетирование rate-limit Bearer-токенов по `user:<id>` вместо `ip:<addr>` ([middleware.rs](file:///home/lexot/.t3/worktrees/twir/t3-bcd87dd8-23703390f4668dad/apps/api-rs/src/http/middleware.rs#L279-L283)).
+  - `GET /v1/events/stream` поверх внутренних подписок + бакетирование rate-limit Bearer-токенов по `user:<id>` вместо `ip:<addr>` (`apps/api-rs/src/http/middleware.rs`).
 
 #### Часть 2 — Плагин `twir-streamdeck` (отдельный репо, Rust + Vue 3)
 - **Шаг 5 — MVP ядра и OpenAction `.sdPlugin`:**

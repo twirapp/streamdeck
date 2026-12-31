@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Format, Clippy, Test & Docs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run workspace tests
+        run: cargo test --workspace
+
+      - name: Validate plugin manifest JSON
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path("plugin/manifest.json").read_text(encoding="utf-8"))
+          assert manifest.get("PluginUUID") == "app.twir.streamdeck", "unexpected PluginUUID"
+          for key in ("CodePath", "CodePathLin", "CodePathWin", "CodePathMac"):
+              assert manifest.get(key), f"missing {key} in plugin/manifest.json"
+          code_paths = manifest.get("CodePaths", {})
+          assert code_paths, "missing CodePaths in plugin/manifest.json"
+          assert manifest["CodePathLin"] != manifest["CodePathMac"], (
+              "CodePathLin and CodePathMac must not collide in universal bundle"
+          )
+          print(f"Manifest OK: {len(manifest.get('Actions', []))} actions, {len(code_paths)} CodePaths")
+          PY
+
+      - name: Verify relative markdown links
+        run: |
+          python3 - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+          from urllib.parse import unquote
+
+          root = Path(".").resolve()
+          md_files = sorted(
+              p for p in [root / "README.md", root / "AGENTS.md", *root.glob("docs/**/*.md")]
+              if p.is_file()
+          )
+          link_re = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
+          fence_re = re.compile(r"^\s*```")
+
+          errors = []
+          checked = 0
+          for md in md_files:
+              in_fence = False
+              for lineno, line in enumerate(md.read_text(encoding="utf-8").splitlines(), 1):
+                  if fence_re.match(line):
+                      in_fence = not in_fence
+                      continue
+                  if in_fence:
+                      continue
+                  for match in link_re.finditer(line):
+                      raw = match.group(1).strip().split()[0]
+                      if raw.startswith(("http://", "https://", "mailto:", "#")):
+                          continue
+                      rel_path = unquote(raw.split("#", 1)[0])
+                      if not rel_path:
+                          continue
+                      checked += 1
+                      target = (md.parent / rel_path).resolve()
+                      if not target.exists():
+                          errors.append(f"{md.relative_to(root)}:{lineno} -> {raw} (missing: {target})")
+
+          if errors:
+              print("Broken relative markdown links found:", file=sys.stderr)
+              for err in errors:
+                  print(f"  - {err}", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"Markdown links OK: verified {checked} relative links across {len(md_files)} files")
+          PY
