@@ -68,19 +68,19 @@ Twir Stream Deck предоставляет один локальный loopback
 | --------------- | -------- | -------------------------------------------------------- | --------------------- | ------------------------------ |
 | Каналы/Стрим    | `GET`    | `/v1/dashboards`                                         | `dashboard:read`      | Список доступных каналов       |
 |                 | `GET`    | `/v1/dashboard/stats`                                    | `dashboard:read`      | Живая статистика и стрим       |
-|                 | `PATCH`  | `/v1/channels/stream-info`                               | `dashboard:edit`      | MR `!577`                      |
-| BRB             | `GET`    | `/v1/channels/overlays/brb/state`                        | `overlays:read`       | MR `!577`                      |
+|                 | `PATCH`  | `/v1/channels/stream-info`                               | `dashboard:edit`      | Обновление названия и категории |
+| BRB             | `GET`    | `/v1/channels/overlays/brb/state`                        | `overlays:read`       | Текущее состояние таймера BRB  |
 |                 | `PUT`    | `/v1/channels/overlays/brb/start`                        | `overlays:edit`       | `{ time, text }`               |
 |                 | `PUT`    | `/v1/channels/overlays/brb/stop`                         | `overlays:edit`       | Остановка BRB-оверлея          |
-| TTS-оверлей     | `GET`    | `/v1/channels/overlays/tts`                              | `overlays:read`       | MR `!577`                      |
-|                 | `PATCH`  | `/v1/channels/overlays/tts`                              | `overlays:edit`       | MR `!577`                      |
-| Donation Goal   | `GET`    | `/v1/channels/overlays/donation-goal`                    | `overlays:read`       | MR `!577`                      |
-|                 | `POST`   | `/v1/channels/overlays/donation-goal/{id}/progress`      | `overlays:edit`       | MR `!577` (`ADD`/`SUBTRACT`/`SET`) |
-| End Credits     | `GET`    | `/v1/channels/overlays/end-credits`                      | `overlays:read`       | MR `!577`                      |
-|                 | `POST`   | `/v1/channels/overlays/end-credits/roll`                 | `overlays:edit`       | MR `!577`                      |
-| Alert Boxes     | `GET`    | `/v1/alert-boxes`, `/v1/alert-boxes/{id}`                | `alerts:read`         | MR `!577`                      |
-|                 | `PATCH`  | `/v1/alert-boxes/{id}`                                   | `alerts:edit`         | MR `!577`                      |
-|                 | `POST`   | `/v1/alert-boxes/{id}/preview`                           | `alerts:edit`         | MR `!577`                      |
+| TTS-оверлей     | `GET`    | `/v1/channels/overlays/tts`                              | `overlays:read`       | Настройки TTS-оверлея          |
+|                 | `PATCH`  | `/v1/channels/overlays/tts`                              | `overlays:edit`       | Вкл/выкл, авточтение и громкость |
+| Donation Goal   | `GET`    | `/v1/channels/overlays/donation-goal`                    | `overlays:read`       | Активная цель сборов           |
+|                 | `POST`   | `/v1/channels/overlays/donation-goal/{id}/progress`      | `overlays:edit`       | Корректировка прогресса (`ADD`/`SUBTRACT`/`SET`) |
+| End Credits     | `GET`    | `/v1/channels/overlays/end-credits`                      | `overlays:read`       | Настройки End Credits          |
+|                 | `POST`   | `/v1/channels/overlays/end-credits/roll`                 | `overlays:edit`       | Запуск прокрутки титров        |
+| Alert Boxes     | `GET`    | `/v1/alert-boxes`, `/v1/alert-boxes/{id}`                | `alerts:read`         | Список и детали бокса          |
+|                 | `PATCH`  | `/v1/alert-boxes/{id}`                                   | `alerts:edit`         | Включение или мьют бокса       |
+|                 | `POST`   | `/v1/alert-boxes/{id}/preview`                           | `alerts:edit`         | Запуск тестового алерта        |
 | Dudes           | `GET`    | `/v1/channels/overlays/dudes/policy`                     | `overlays:read`       | Политика спрайтов              |
 |                 | `PUT`    | `/v1/channels/overlays/dudes/safe-mode`                  | `overlays:edit`       | Переключение Safe Mode         |
 | Song Requests   | `GET`    | `/v1/song-requests/current`, `/v1/song-requests/queue`   | `song_requests:read`  | Текущий трек и очередь         |
@@ -104,7 +104,7 @@ Twir Stream Deck предоставляет один локальный loopback
 
 ---
 
-## 3. GraphQL WebSocket в реальном времени (`graphql-transport-ws`, MR `!577`)
+## 3. GraphQL WebSocket в реальном времени (`graphql-transport-ws`)
 
 Реализован в `crates/twir-deck-core/src/realtime.rs` на `tokio-tungstenite` (`rustls`):
 
@@ -130,4 +130,4 @@ Twir Stream Deck предоставляет один локальный loopback
   - `nowPlayingCurrentTrack` (`overlays:read`) + `songRequestPlaybackState` + `songRequestQueueUpdated` (`song_requests:read`) → `Song Requests`
   - `giveawaysParticipants(giveawayId: $id)` (`giveaways:read`) → `Giveaway`
 - **Keep-Alive и устойчивость:** отвечает `pong` на серверные `ping`-фреймы, обновляет OAuth-токены через `OAuthManager::refresh_after_unauthorized` при HTTP `401` / закрытии WS с кодом `4401` и использует экспоненциальный backoff с разбросом ±20%.
-- **Плавный фолбэк:** на более старых серверах Twir без MR `!577` (HTTP `401`/`403`/`404`, закрытие на этапе `connection_init` или ошибки подписки `FORBIDDEN`) клиент тихо переходит в режим `fallback_polling` с длинным интервалом переподключения (60–300 с), а REST-опрос продолжает обновлять кнопки без спама в логах.
+- **Плавный фолбэк:** если WebSocket-транспорт временно недоступен или заблокирован сетью/прокси (например, HTTP `401`/`403`/`404`, закрытие на этапе `connection_init` или ошибки подписки `FORBIDDEN`), клиент тихо переходит в режим `fallback_polling` с длинным интервалом переподключения (60–300 с), а REST-опрос продолжает обновлять кнопки без спама в логах.

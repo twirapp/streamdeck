@@ -283,7 +283,7 @@ async fn list_channels(State(state): State<Arc<ServerState>>) -> Result<Json<Val
             json!({ "channels": dashboards, "source": "dashboards" }),
         )),
         Err(_) => {
-            // Graceful fallback for production Twir prior to MR !574 merge.
+            // Fall back to OAuth userinfo if the dashboards list endpoint is unavailable.
             let info = state.client.userinfo().await?;
             let channels: Vec<DashboardChannel> = info
                 .channel_id

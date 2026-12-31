@@ -66,7 +66,7 @@ Control your **[Twir](https://twir.app)** overlays, alerts, TTS, Song Requests, 
 | [Configuration & OAuth](docs/configuration.md)             | `config.json`, `tokens.json`, environment variables, OAuth 2.1 + PKCE, and self-hosted Twir   |
 | [Architecture](docs/architecture.md)                       | Workspace crates, event flow, cross-deck `ButtonSlot`, GraphQL WS realtime, and SVG renderer  |
 | [API & Protocols](docs/api.md)                             | Local Studio HTTP API, Property Inspector commands, Twir REST endpoints, and GraphQL WS       |
-| [Roadmap & Backlog](docs/backlog.md)                       | Completed milestones and upcoming enhancements                                                |
+| [Roadmap & Backlog](docs/backlog.md)                       | Completed milestones and planned enhancements                                                 |
 | [Документация на русском](README.ru.md)                    | Полная русская версия README и всех руководств (`docs/ru/`)                                   |
 
 <details>

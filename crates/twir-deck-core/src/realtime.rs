@@ -1,9 +1,9 @@
 //! Real-time GraphQL WebSocket subscription client (`graphql-transport-ws`).
 //!
-//! Authenticates with OAuth 2.1 `Bearer` tokens against Twir's `/api/query` endpoint
-//! (MR `!577`), dynamically multiplexes subscriptions for active deck topics, handles
-//! `ping`/`pong` keep-alives, rotates expired OAuth tokens through [`OAuthManager`],
-//! and degrades gracefully to REST polling on older Twir servers that reject OAuth WS.
+//! Authenticates with OAuth 2.1 `Bearer` tokens against Twir's `/api/query` endpoint,
+//! dynamically multiplexes subscriptions for active deck topics, handles `ping`/`pong`
+//! keep-alives, rotates expired OAuth tokens through [`OAuthManager`], and degrades
+//! gracefully to REST polling when WebSocket transport is unavailable or rejected.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -75,7 +75,7 @@ pub enum RealtimeStatus {
     Disconnected,
     Connecting,
     Connected,
-    /// Server does not support OAuth GraphQL WebSockets (pre-!577) or rejected credentials.
+    /// GraphQL WebSocket transport is temporarily unavailable, blocked, or rejected credentials.
     /// The client backs off quietly while the REST polling loop keeps buttons updated.
     FallbackPolling,
 }
@@ -326,7 +326,7 @@ enum SessionOutcome {
     ReconnectNow,
     /// Transient transport or server disconnect; retry with normal exponential backoff.
     Retry { refresh_token: bool },
-    /// Server rejected OAuth GraphQL WS (pre-!577 or unauthorized); enter polling fallback.
+    /// GraphQL WebSocket transport was unavailable or rejected; enter polling fallback.
     FallbackPolling,
     /// Runner asked to shut down.
     Shutdown,
@@ -402,7 +402,7 @@ impl RealtimeRunner {
                     });
                     if !fallback_logged {
                         tracing::info!(
-                            "GraphQL OAuth WebSocket unavailable on Twir server; falling back to REST polling"
+                            "GraphQL WebSocket transport unavailable; falling back to REST polling"
                         );
                         fallback_logged = true;
                     }
@@ -1409,7 +1409,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn falls_back_when_connection_init_is_closed_on_pre_577_server() {
+    async fn falls_back_when_connection_init_is_closed() {
         async fn close_on_init(ws: WebSocketUpgrade) -> impl IntoResponse {
             ws.protocols([GRAPHQL_TRANSPORT_WS_SUBPROTOCOL]).on_upgrade(
                 |mut socket: WebSocket| async move {

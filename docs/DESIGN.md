@@ -62,7 +62,7 @@ flowchart TB
     Core["Twir Deck Core Engine (Rust)<br/>OAuth 2.1 PKCE • REST Client • State Store • Macro Engine"]
     Render["Button Renderer (Pure Rust)<br/>SVG Templates → resvg / tiny-skia → PNG / JPEG"]
 
-    TwirAPI["Twir API (twir.app/api)<br/>OAuth 2.1 • REST /api/v1/* • (PR) SSE Realtime"]
+    TwirAPI["Twir API (twir.app/api)<br/>OAuth 2.1 • REST /api/v1/* • GraphQL WS Realtime"]
 
     A1["Adapter 1 (Primary): OpenAction / Elgato<br/>openaction crate (.sdPlugin)<br/>Elgato SW • OpenDeck (Fifine D6) • StreamDock"]
     A2["Adapter 2 (Dev / Mobile): Virtual Web Deck<br/>WebSocket → Браузер / Планшет / Телефон"]
@@ -145,8 +145,8 @@ flowchart TB
 | **Moderation / Rewards / Games** | Вкл/выкл правил модерации, вкл/выкл наград за баллы канала, переключение игр/чат-алертов | `moderation-settings-update`, `rewards-update`, `chat-alerts-update`, `games-*-update` |
 | **Stream Info (read)** | Текущий статус стрима / категория / тайтл, недавние сообщения | `channels-streams-current`, `chat-messages-list` |
 
-### Tier 2 — Требует точечных доработок в `apps/api-rs` (отдельные PR в Twir)
-Это именно те функции, которых не хватает в OAuth REST, хотя бизнес-сервисы и/или MCP-тулы для них **уже написаны в `apps/api-rs`**:
+### Tier 2 — Расширенные возможности Twir API (`apps/api-rs`)
+Дополнительные эндпоинты и realtime-подписки в `apps/api-rs` для полного управления оверлеями, алертами и статистикой:
 
 | Что добавить в `apps/api-rs` | Зачем нужно для стримдеки | Где лежит в коде |
 |---|---|---|
@@ -170,21 +170,21 @@ flowchart TB
 
 ### Дорожная карта (утверждённый пронумерованный план)
 
-Все MR в `twir` оформляются атомарными, строго типизированными, с полным покрытием тестами (`cargo nextest`, `clippy -D warnings`, `fmt`, проверка OpenAPI) и подробным описанием контекста и изменений.
+Все изменения на стороне API оформляются атомарно, строго типизированно, с полным покрытием тестами (`cargo nextest`, `clippy -D warnings`, `fmt`, проверка OpenAPI).
 
-#### Часть 1 — Серия MR в `twir` (`apps/api-rs`)
-- **Шаг 1 (`MR 1/4`) — `feat(api): expose dashboards list, stats and bot settings in OAuth REST`:**
+#### Часть 1 — Расширение Twir API (`apps/api-rs`)
+- **Шаг 1 — `dashboards`, `stats` и настройки бота в OAuth REST:**
   - `GET /v1/dashboards` (список доступных пользователю каналов для `X-Channel-ID`),
-  - `GET /v1/stats` (сводная статистика канала/стрима),
+  - `GET /v1/dashboard/stats` (сводная статистика канала/стрима),
   - `GET /v1/bot-settings` и `PATCH /v1/bot-settings` (статус и вкл/выкл бота по платформам).
-- **Шаг 2 (`MR 2/4`) — `feat(api): expose TTS, BRB state, End Credits and Donation Goal in OAuth REST`:**
+- **Шаг 2 — TTS, состояние BRB, End Credits и Donation Goal в OAuth REST:**
   - TTS настройки/авточиталка/громкость, живой статус BRB, запуск End Credits (`roll`), активный Donation Goal и корректировка прогресса (`SET`/`ADD`/`SUBTRACT`).
-- **Шаг 3 (`MR 3/4`) — `feat(api): expose Alert Boxes and Stream Info update in OAuth REST`:**
+- **Шаг 3 — Alert Boxes и обновление Stream Info в OAuth REST:**
   - Alert Boxes (список, вкл/выкл бокса, `preview` с `deliverToOverlay: true`), смена названия и категории стрима.
-- **Шаг 4 (`MR 4/4`) — `feat(api): add OAuth SSE realtime stream and user-scoped bearer rate limits`:**
-  - `GET /v1/events/stream` поверх внутренних подписок + бакетирование rate-limit Bearer-токенов по `user:<id>` вместо `ip:<addr>` (`apps/api-rs/src/http/middleware.rs`).
+- **Шаг 4 — OAuth realtime-подписки:**
+  - Подписки в реальном времени поверх внутренних топиков Twir (`dashboardStats`, `overlaysBeRightBackStart/Stop`, `overlaysTTS`, `overlaysDonationGoal`, `nowPlayingCurrentTrack`, `songRequestPlaybackState`, `songRequestQueueUpdated`, `giveawaysParticipants`).
 
-#### Часть 2 — Плагин `twir-streamdeck` (отдельный репо, Rust + Vue 3)
+#### Часть 2 — Плагин `twir-streamdeck` (отдельный репо, Rust)
 - **Шаг 5 — MVP ядра и OpenAction `.sdPlugin`:**
   - Rust-ядро: OAuth 2.1 PKCE (loopback + single-flight refresh), настраиваемый `API Base URL` (по умолчанию `https://twir.app`), REST-клиент, `resvg`/`tiny-skia` рендерер SVG-кнопок.
   - Все действия Twir с `SupportedInMultiActions: true` (штатная комбинация с OBS / `d6audio` через Multi Action хоста без дублирования OBS-клиента).
@@ -198,6 +198,6 @@ flowchart TB
 
 ## 7. Принятые решения
 
-1. **Последовательность старта:** идём по пронумерованной серии MR (`Шаг 1` → `Шаг 4`) в `twir`, затем собираем плагин `twir-streamdeck` (`Шаг 5` → `Шаг 7`).
+1. **Последовательность старта:** сначала подготавливаем API-контракт (`Шаг 1` → `Шаг 4`) в `twir`, затем собираем плагин `twir-streamdeck` (`Шаг 5` → `Шаг 7`).
 2. **Self-hosted / локальный Twir:** закладываем настраиваемый `API Base URL` (дефолт `https://twir.app`) с первого дня.
 3. **Связка с OBS и макросы:** чистый Twir-плагин без встроенного OBS-клиента + `SupportedInMultiActions: true` (комбо с OBS/`d6audio` через Multi Action хоста) + внутренние цепочки Twir-действий (и опциональный `Webhook` шаг).

@@ -6,8 +6,8 @@ Completed milestones and planned follow-up improvements for **Twir Stream Deck**
 
 ## Shipped
 
-### `v0.2.0` — Real-Time GraphQL Subscriptions & Twir MR `!577`
-- **Real-time GraphQL WebSocket (`graphql-transport-ws`):** Connected `/api/query` with OAuth `Bearer` + `X-Channel-ID`, dynamic topic multiplexing, `ping`/`pong`, single-flight token rotation, and automatic REST polling fallback for older Twir servers.
+### `v0.2.0` — Real-Time GraphQL Subscriptions & Expanded Action Suite
+- **Real-time GraphQL WebSocket (`graphql-transport-ws`):** Connected `/api/query` with OAuth `Bearer` + `X-Channel-ID`, dynamic topic multiplexing, `ping`/`pong`, single-flight token rotation, and automatic REST polling fallback when WebSocket transport is temporarily unavailable or blocked by a network/proxy.
 - **Live BRB Countdown:** Integrated `GET /v1/channels/overlays/brb/state`, `overlaysBeRightBackStart` / `overlaysBeRightBackStop`, and a zero-network 1-second local `MM:SS` ticker.
 - **Expanded 13-Action Suite:** Added `TTS Control`, `Stream Info Preset`, `Donation Goal`, `End Credits Roll`, `Alert Box`, `Giveaway`, `Keyword` support in `Resource Toggle`, and `Uptime` in `Live Stats`.
 - **Cross-Platform CI & Release Packaging:** Added GitHub Actions CI (`ci.yml`) and cross-platform Release packaging (`release.yml`) building native Linux (`x86_64`), Windows (`x86_64`), and universal macOS (`arm64` + `x86_64`) `.sdPlugin.zip` and `.streamDeckPlugin` bundles with `SHA256SUMS.txt`.

@@ -68,19 +68,19 @@ Every `/v1/*` request carries:
 | --------------- | -------- | -------------------------------------------------------- | --------------------- | ------------------------------ |
 | Channels/Stream | `GET`    | `/v1/dashboards`                                         | `dashboard:read`      | Accessible channel list        |
 |                 | `GET`    | `/v1/dashboard/stats`                                    | `dashboard:read`      | Live channel stats & stream    |
-|                 | `PATCH`  | `/v1/channels/stream-info`                               | `dashboard:edit`      | MR `!577`                      |
-| BRB             | `GET`    | `/v1/channels/overlays/brb/state`                        | `overlays:read`       | MR `!577`                      |
+|                 | `PATCH`  | `/v1/channels/stream-info`                               | `dashboard:edit`      | Update stream title & category |
+| BRB             | `GET`    | `/v1/channels/overlays/brb/state`                        | `overlays:read`       | Current BRB countdown state    |
 |                 | `PUT`    | `/v1/channels/overlays/brb/start`                        | `overlays:edit`       | `{ time, text }`               |
 |                 | `PUT`    | `/v1/channels/overlays/brb/stop`                         | `overlays:edit`       | Stop BRB overlay               |
-| TTS Overlay     | `GET`    | `/v1/channels/overlays/tts`                              | `overlays:read`       | MR `!577`                      |
-|                 | `PATCH`  | `/v1/channels/overlays/tts`                              | `overlays:edit`       | MR `!577`                      |
-| Donation Goal   | `GET`    | `/v1/channels/overlays/donation-goal`                    | `overlays:read`       | MR `!577`                      |
-|                 | `POST`   | `/v1/channels/overlays/donation-goal/{id}/progress`      | `overlays:edit`       | MR `!577` (`ADD`/`SUBTRACT`/`SET`) |
-| End Credits     | `GET`    | `/v1/channels/overlays/end-credits`                      | `overlays:read`       | MR `!577`                      |
-|                 | `POST`   | `/v1/channels/overlays/end-credits/roll`                 | `overlays:edit`       | MR `!577`                      |
-| Alert Boxes     | `GET`    | `/v1/alert-boxes`, `/v1/alert-boxes/{id}`                | `alerts:read`         | MR `!577`                      |
-|                 | `PATCH`  | `/v1/alert-boxes/{id}`                                   | `alerts:edit`         | MR `!577`                      |
-|                 | `POST`   | `/v1/alert-boxes/{id}/preview`                           | `alerts:edit`         | MR `!577`                      |
+| TTS Overlay     | `GET`    | `/v1/channels/overlays/tts`                              | `overlays:read`       | TTS overlay settings           |
+|                 | `PATCH`  | `/v1/channels/overlays/tts`                              | `overlays:edit`       | Update enabled, auto-read, volume |
+| Donation Goal   | `GET`    | `/v1/channels/overlays/donation-goal`                    | `overlays:read`       | Active donation goal           |
+|                 | `POST`   | `/v1/channels/overlays/donation-goal/{id}/progress`      | `overlays:edit`       | Adjust progress (`ADD`/`SUBTRACT`/`SET`) |
+| End Credits     | `GET`    | `/v1/channels/overlays/end-credits`                      | `overlays:read`       | End Credits settings           |
+|                 | `POST`   | `/v1/channels/overlays/end-credits/roll`                 | `overlays:edit`       | Trigger End Credits playback   |
+| Alert Boxes     | `GET`    | `/v1/alert-boxes`, `/v1/alert-boxes/{id}`                | `alerts:read`         | List & box details             |
+|                 | `PATCH`  | `/v1/alert-boxes/{id}`                                   | `alerts:edit`         | Enable or mute alert box       |
+|                 | `POST`   | `/v1/alert-boxes/{id}/preview`                           | `alerts:edit`         | Trigger live alert preview     |
 | Dudes           | `GET`    | `/v1/channels/overlays/dudes/policy`                     | `overlays:read`       | Sprite policy                  |
 |                 | `PUT`    | `/v1/channels/overlays/dudes/safe-mode`                  | `overlays:edit`       | Safe Mode toggle               |
 | Song Requests   | `GET`    | `/v1/song-requests/current`, `/v1/song-requests/queue`   | `song_requests:read`  | Current track & queue          |
@@ -104,7 +104,7 @@ Every `/v1/*` request carries:
 
 ---
 
-## 3. Real-Time GraphQL WebSocket (`graphql-transport-ws`, MR `!577`)
+## 3. Real-Time GraphQL WebSocket (`graphql-transport-ws`)
 
 Implemented in `crates/twir-deck-core/src/realtime.rs` on `tokio-tungstenite` (`rustls`):
 
@@ -130,4 +130,4 @@ Implemented in `crates/twir-deck-core/src/realtime.rs` on `tokio-tungstenite` (`
   - `nowPlayingCurrentTrack` (`overlays:read`) + `songRequestPlaybackState` + `songRequestQueueUpdated` (`song_requests:read`) → `Song Requests`
   - `giveawaysParticipants(giveawayId: $id)` (`giveaways:read`) → `Giveaway`
 - **Keep-Alive & Resilience:** Responds with `pong` to server `ping` frames, rotates OAuth tokens through `OAuthManager::refresh_after_unauthorized` on HTTP `401` / WS close `4401`, and uses exponential backoff with ±20% jitter.
-- **Graceful Fallback:** On older Twir servers without MR `!577` (HTTP `401`/`403`/`404`, close during `connection_init`, or `FORBIDDEN` subscription errors), the client transitions quietly to `fallback_polling` with long backoff (60–300 s) while REST polling continues updating buttons without log spam.
+- **Graceful Fallback:** If WebSocket real-time transport is temporarily unavailable or blocked by a network/proxy (e.g., HTTP `401`/`403`/`404`, close during `connection_init`, or `FORBIDDEN` subscription errors), the client transitions quietly to `fallback_polling` with long backoff (60–300 s) while REST polling continues updating buttons without log spam.

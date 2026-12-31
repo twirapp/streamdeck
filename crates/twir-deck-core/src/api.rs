@@ -44,7 +44,7 @@ pub struct UserInfo {
     pub scope: String,
 }
 
-/// `GET /api/v1/dashboards` item (MR !574).
+/// `GET /api/v1/dashboards` item.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DashboardChannel {
     pub id: String,
@@ -62,7 +62,7 @@ pub struct DashboardChannel {
     pub avatar: Option<String>,
 }
 
-/// `GET /api/v1/dashboard/stats` response (MR !574).
+/// `GET /api/v1/dashboard/stats` response.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct DashboardStats {
     #[serde(default)]
@@ -87,7 +87,7 @@ pub struct DashboardStats {
     pub subs: i64,
 }
 
-/// `GET /api/v1/channels/overlays/brb/state` response (MR !577).
+/// `GET /api/v1/channels/overlays/brb/state` response.
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
 pub struct BrbState {
     #[serde(default)]
@@ -102,7 +102,7 @@ pub struct BrbState {
     pub text: Option<String>,
 }
 
-/// `GET /api/v1/channels/overlays/tts` & `PATCH /api/v1/channels/overlays/tts` payload (MR !577).
+/// `GET /api/v1/channels/overlays/tts` & `PATCH /api/v1/channels/overlays/tts` payload.
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
 pub struct TtsOverlaySettings {
     #[serde(default)]
@@ -141,7 +141,7 @@ pub enum DonationGoalStatus {
     Closed,
 }
 
-/// `GET /api/v1/channels/overlays/donation-goal` goal payload (MR !577).
+/// `GET /api/v1/channels/overlays/donation-goal` goal payload.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct DonationGoal {
     pub id: String,
@@ -175,7 +175,7 @@ pub enum ProgressAdjustMode {
     Subtract,
 }
 
-/// `GET /api/v1/channels/overlays/end-credits` payload (MR !577).
+/// `GET /api/v1/channels/overlays/end-credits` payload.
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
 pub struct EndCreditsSettings {
     #[serde(default)]
@@ -190,7 +190,7 @@ pub struct EndCreditsSettings {
     pub subtitle: String,
 }
 
-/// `GET /api/v1/alert-boxes` summary item (MR !577).
+/// `GET /api/v1/alert-boxes` summary item.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct AlertBoxSummary {
     pub id: String,
@@ -225,7 +225,7 @@ pub struct AlertBoxAlertSummary {
     pub variations: Vec<AlertBoxVariationSummary>,
 }
 
-/// `GET /api/v1/alert-boxes/{id}` detail response (MR !577).
+/// `GET /api/v1/alert-boxes/{id}` detail response.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct AlertBoxDetail {
     #[serde(rename = "box")]
@@ -234,7 +234,7 @@ pub struct AlertBoxDetail {
     pub alerts: Vec<AlertBoxAlertSummary>,
 }
 
-/// `POST /api/v1/alert-boxes/{id}/preview` response (MR !577).
+/// `POST /api/v1/alert-boxes/{id}/preview` response.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct AlertBoxPreviewResponse {
     pub box_id: String,
@@ -577,7 +577,7 @@ impl TwirClient {
         Ok(serde_json::from_value(value)?)
     }
 
-    /// `GET /v1/dashboards` (MR !574).
+    /// `GET /v1/dashboards`.
     pub async fn list_dashboards(&self) -> Result<Vec<DashboardChannel>> {
         self.api_data(Method::GET, "/v1/dashboards", None).await
     }
@@ -588,7 +588,7 @@ impl TwirClient {
             .await
     }
 
-    /// `PATCH /v1/channels/stream-info` (MR !577).
+    /// `PATCH /v1/channels/stream-info`.
     pub async fn update_stream_info(
         &self,
         platform: StreamPlatform,
@@ -622,7 +622,7 @@ impl TwirClient {
 
     // ---- BRB Overlay ----
 
-    /// `GET /v1/channels/overlays/brb/state` (MR !577).
+    /// `GET /v1/channels/overlays/brb/state`.
     pub async fn brb_state(&self) -> Result<BrbState> {
         self.api_data(Method::GET, "/v1/channels/overlays/brb/state", None)
             .await
@@ -649,7 +649,7 @@ impl TwirClient {
         Ok(())
     }
 
-    // ---- TTS Overlay (MR !577) ----
+    // ---- TTS Overlay ----
 
     /// `GET /v1/channels/overlays/tts`
     pub async fn tts_settings(&self) -> Result<TtsOverlaySettings> {
@@ -664,7 +664,7 @@ impl TwirClient {
             .await
     }
 
-    // ---- Donation Goal Overlay (MR !577) ----
+    // ---- Donation Goal Overlay ----
 
     /// `GET /v1/channels/overlays/donation-goal`
     pub async fn donation_goal_active(&self) -> Result<Option<DonationGoal>> {
@@ -693,7 +693,7 @@ impl TwirClient {
         .await
     }
 
-    // ---- End Credits Overlay (MR !577) ----
+    // ---- End Credits Overlay ----
 
     /// `GET /v1/channels/overlays/end-credits`
     pub async fn end_credits_settings(&self) -> Result<EndCreditsSettings> {
@@ -709,7 +709,7 @@ impl TwirClient {
         Ok(())
     }
 
-    // ---- Alert Boxes (MR !577) ----
+    // ---- Alert Boxes ----
 
     /// `GET /v1/alert-boxes`
     pub async fn list_alert_boxes(&self) -> Result<Vec<AlertBoxSummary>> {
@@ -1368,7 +1368,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn calls_mr577_overlay_alert_stream_and_keyword_endpoints_with_exact_contracts() {
+    async fn calls_overlay_alert_stream_and_keyword_endpoints_with_exact_contracts() {
         use axum::routing::{patch, post};
 
         let app = Router::new()

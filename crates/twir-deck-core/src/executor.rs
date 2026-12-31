@@ -903,7 +903,7 @@ impl ActionEngine {
                     apply_brb_state(&mut next, *minutes, &brb, Utc::now());
                     Ok(())
                 }
-                // Pre-!577 Twir instances return 404 for `/brb/state`: keep local state functional.
+                // If `/brb/state` returns 404, keep local state functional.
                 Err(CoreError::Api { status: 404, .. }) => {
                     if next.state == ButtonStateKind::Offline {
                         next.state = ButtonStateKind::Idle;
@@ -1248,7 +1248,7 @@ impl ActionEngine {
         if let Err(err) = result {
             next.state = match err {
                 CoreError::NotAuthenticated => ButtonStateKind::Offline,
-                // 404 on newer MR !577 endpoints on older servers degrades gracefully to Offline.
+                // Treat 404 from an endpoint as Offline so the button degrades gracefully.
                 CoreError::Api { status: 404, .. } => ButtonStateKind::Offline,
                 _ => ButtonStateKind::Error,
             };
@@ -2179,7 +2179,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn executes_mr577_tts_goal_credits_alerts_stream_info_giveaway_and_keyword() {
+    async fn executes_tts_goal_credits_alerts_stream_info_giveaway_and_keyword() {
         let fake = FakeTwir::default();
         let engine = spawn_engine(fake.clone()).await;
 

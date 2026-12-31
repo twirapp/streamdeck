@@ -82,7 +82,7 @@ Once you drag any Twir action onto a key, its keycap will show **SIGN IN** until
    - Click **Sign in with Twir**.
 4. Approve the permissions in the Twir browser tab that opens.
    - Within a couple of seconds, the top-right status pill turns green: **Connected as YourName**.
-   - The second pill switches to **Realtime WS** (live push updates) or **REST Polling (fallback)** on older Twir servers.
+   - The second pill switches to **Realtime WS** (live push updates) — or automatically falls back to **REST Polling (fallback)** if WebSocket connections are temporarily unavailable or blocked by a network/proxy.
 5. *(Optional — Moderators / Multi-Channel)* Pick the channel you want to control under **Active Channel (X-Channel-ID)** and click **Save**.
 6. Select any slot under **Deck Slots**, tweak its settings/colors/template with the live 144×144 keycap preview, and click **Save & Push to Deck**.
 
@@ -123,8 +123,8 @@ Open **[http://127.0.0.1:38417](http://127.0.0.1:38417)** manually in any browse
 2. If it says **Not signed in**, click **Sign in with Twir** and complete the browser prompt.
 3. If you copied `tokens.json` from another computer and see `invalid_grant`, click **Sign out** (or delete `tokens.json`) and sign in fresh — Twir refresh tokens are single-use for security.
 
-### Some buttons (`TTS Control`, `Donation Goal`, `End Credits`, `Alert Box`, `Stream Info`) show `OFFLINE`
-Those endpoints and OAuth GraphQL WebSocket subscriptions require a Twir server that includes MR `!577`. On older self-hosted Twir instances, the plugin automatically falls back to **REST Polling** so supported actions (`Live Stats`, `BRB`, `Song Requests`, `Giveaway`, `Resource Toggle`, `Variable`, `Dudes Safe Mode`, `Custom API`) continue working smoothly.
+### Studio shows `REST Polling (fallback)` instead of `Realtime WS`
+If the GraphQL WebSocket connection is temporarily unavailable or blocked by a firewall, VPN, or proxy, the plugin automatically switches to **REST Polling** so all buttons continue updating smoothly, and retries WebSocket reconnection in the background.
 
 ### Linux: Fifine D6 isn't detected in OpenDeck
 1. Confirm the device appears in `lsusb | grep -i 3142:0060`.

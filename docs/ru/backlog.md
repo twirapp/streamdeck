@@ -6,8 +6,8 @@
 
 ## Уже выпущено
 
-### `v0.2.0` — GraphQL-подписки в реальном времени и Twir MR `!577`
-- **GraphQL WebSocket в реальном времени (`graphql-transport-ws`):** подключение к `/api/query` с OAuth `Bearer` + `X-Channel-ID`, динамическим мультиплексированием топиков, `ping`/`pong`, single-flight ротацией токенов и автоматическим переходом на REST-опрос на старых серверах Twir.
+### `v0.2.0` — GraphQL-подписки в реальном времени и расширенный набор экшенов
+- **GraphQL WebSocket в реальном времени (`graphql-transport-ws`):** подключение к `/api/query` с OAuth `Bearer` + `X-Channel-ID`, динамическим мультиплексированием топиков, `ping`/`pong`, single-flight ротацией токенов и автоматическим переходом на REST-опрос, если WebSocket-транспорт временно недоступен или заблокирован сетью/прокси.
 - **Живой обратный отсчёт BRB:** интеграция `GET /v1/channels/overlays/brb/state`, `overlaysBeRightBackStart` / `overlaysBeRightBackStop` и локального тикера `MM:SS` раз в секунду без сетевых запросов.
 - **Расширенный набор из 13 экшенов:** добавлены `TTS Control`, `Stream Info Preset`, `Donation Goal`, `End Credits Roll`, `Alert Box`, `Giveaway`, поддержка `Keyword` в `Resource Toggle` и `Uptime` в `Live Stats`.
 - **Кроссплатформенный CI и сборка релизов:** добавлены GitHub Actions CI (`ci.yml`) и релизная сборка (`release.yml`), формирующие нативные Linux (`x86_64`), Windows (`x86_64`) и универсальные macOS (`arm64` + `x86_64`) пакеты `.sdPlugin.zip` и `.streamDeckPlugin` с `SHA256SUMS.txt`.
