@@ -1,5 +1,6 @@
 //! OpenAction `Action` implementations backed by the shared `twir-deck-core` engine.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -8,15 +9,17 @@ use serde_json::{Value, json};
 use tokio::sync::Mutex;
 use twir_deck_core::config::ConfigStore;
 use twir_deck_core::executor::ActionEngine;
+use twir_deck_core::realtime::{RealtimeHandle, RealtimeTopic};
 use twir_deck_core::slot::{
-    ButtonRenderInput, PressDetector, SlotCapabilities, SlotConfig, SlotEvent, SlotFrameCache,
-    SlotRuntimeState,
+    ActionConfig, ButtonRenderInput, PressDetector, SlotCapabilities, SlotConfig, SlotEvent,
+    SlotFrameCache, SlotRuntimeState,
 };
 use twir_deck_render::ButtonRenderer;
 
 use crate::presets::{
-    UUID_BOT_TOGGLE, UUID_BRB, UUID_CUSTOM_API, UUID_DASHBOARD_STATS, UUID_DUDES_SAFE_MODE,
-    UUID_SONG_REQUESTS, UUID_TOGGLE, UUID_VARIABLE, default_config_for_uuid,
+    ALL_ACTION_UUIDS, UUID_ALERT_BOX, UUID_BRB, UUID_CUSTOM_API, UUID_DASHBOARD_STATS,
+    UUID_DONATION_GOAL, UUID_DUDES_SAFE_MODE, UUID_END_CREDITS, UUID_GIVEAWAY, UUID_SONG_REQUESTS,
+    UUID_STREAM_INFO, UUID_TOGGLE, UUID_TTS, UUID_VARIABLE, default_config_for_uuid,
 };
 
 /// Shared runtime state injected into every OpenAction handler.
@@ -25,6 +28,7 @@ pub struct PluginRuntime {
     pub config: ConfigStore,
     pub engine: ActionEngine,
     pub renderer: ButtonRenderer,
+    pub realtime: RealtimeHandle,
     pub frame_cache: Arc<Mutex<SlotFrameCache>>,
     pub press_detector: Arc<Mutex<PressDetector>>,
     pub configurator_base_url: String,
@@ -35,6 +39,7 @@ impl PluginRuntime {
         config: ConfigStore,
         engine: ActionEngine,
         renderer: ButtonRenderer,
+        realtime: RealtimeHandle,
         long_press_ms: u64,
         configurator_base_url: String,
     ) -> Self {
@@ -42,6 +47,7 @@ impl PluginRuntime {
             config,
             engine,
             renderer,
+            realtime,
             frame_cache: Arc::new(Mutex::new(SlotFrameCache::default())),
             press_detector: Arc::new(Mutex::new(PressDetector::new(Duration::from_millis(
                 long_press_ms,
@@ -52,8 +58,18 @@ impl PluginRuntime {
 
     /// Resolves the `SlotConfig` for an OpenAction instance, preferring persisted config
     /// (edited via Web Configurator), falling back to OpenDeck settings or the action's default preset.
-    pub async fn ensure_slot_config(&self, instance: &Instance, raw_settings: &Value) -> SlotConfig {
-        let existing = self.config.get().await.slots.get(&instance.instance_id).cloned();
+    pub async fn ensure_slot_config(
+        &self,
+        instance: &Instance,
+        raw_settings: &Value,
+    ) -> SlotConfig {
+        let existing = self
+            .config
+            .get()
+            .await
+            .slots
+            .get(&instance.instance_id)
+            .cloned();
         if let Some(cfg) = existing {
             return cfg;
         }
@@ -72,6 +88,37 @@ impl PluginRuntime {
             .await;
 
         parsed
+    }
+
+    /// Returns the `SlotConfig` for `instance` from persisted config or its default preset.
+    pub async fn slot_config_for(&self, instance: &Instance) -> SlotConfig {
+        self.config
+            .get()
+            .await
+            .slots
+            .get(&instance.instance_id)
+            .cloned()
+            .unwrap_or_else(|| default_config_for_uuid(&instance.action_uuid))
+    }
+
+    /// Collects the union of [`RealtimeTopic`]s needed by all currently visible OpenAction buttons
+    /// and updates the background GraphQL WebSocket subscription set.
+    pub async fn sync_realtime_topics(&self) {
+        let app_cfg = self.config.get().await;
+        let mut topics = BTreeSet::new();
+        for &uuid in ALL_ACTION_UUIDS {
+            for instance in openaction::visible_instances(uuid).await {
+                let slot_cfg = app_cfg
+                    .slots
+                    .get(&instance.instance_id)
+                    .cloned()
+                    .unwrap_or_else(|| default_config_for_uuid(&instance.action_uuid));
+                for topic in RealtimeTopic::required_for_action(&slot_cfg.action) {
+                    topics.insert(topic);
+                }
+            }
+        }
+        self.realtime.set_topics(topics);
     }
 
     /// Renders `slot_cfg` + `runtime` and pushes the PNG frame to the host only if changed.
@@ -117,24 +164,51 @@ impl PluginRuntime {
         Ok(())
     }
 
-    /// Polls live Twir state for `instance` and pushes a fresh frame if needed.
+    /// Polls live Twir state for `instance` via REST and pushes a fresh frame if needed.
     pub async fn sync_instance(&self, instance: &Instance, force: bool) -> OpenActionResult<()> {
-        let slot_cfg = match self
-            .config
-            .get()
-            .await
-            .slots
-            .get(&instance.instance_id)
-            .cloned()
-        {
-            Some(c) => c,
-            None => default_config_for_uuid(&instance.action_uuid),
-        };
+        let slot_cfg = self.slot_config_for(instance).await;
         let runtime = self
             .engine
             .refresh_slot(&instance.instance_id, &slot_cfg)
             .await;
         self.push_frame(instance, &slot_cfg, runtime, force).await
+    }
+
+    /// Re-renders `instance` purely from cached live GraphQL WS state (zero network I/O).
+    pub async fn sync_instance_from_live(
+        &self,
+        instance: &Instance,
+        force: bool,
+    ) -> OpenActionResult<bool> {
+        let slot_cfg = self.slot_config_for(instance).await;
+        if let Some(runtime) = self
+            .engine
+            .sync_slot_from_live(&instance.instance_id, &slot_cfg)
+            .await
+        {
+            self.push_frame(instance, &slot_cfg, runtime, force).await?;
+            return Ok(true);
+        }
+        Ok(false)
+    }
+
+    /// Returns `true` when `slot_cfg` is fully covered by live GraphQL subscriptions and
+    /// does not need redundant REST polling while realtime is healthy.
+    pub async fn is_slot_covered_by_realtime(&self, slot_cfg: &SlotConfig) -> bool {
+        let topics = RealtimeTopic::required_for_action(&slot_cfg.action);
+        if topics.is_empty() {
+            return false;
+        }
+        // Giveaways still poll start/stop metadata since `giveawaysParticipants` only streams entries.
+        if matches!(slot_cfg.action, ActionConfig::Giveaway { .. }) {
+            return false;
+        }
+        for topic in &topics {
+            if !self.realtime.is_topic_live(topic).await {
+                return false;
+            }
+        }
+        true
     }
 
     /// Sends current plugin status and configurator URL to the Property Inspector.
@@ -156,6 +230,7 @@ impl PluginRuntime {
             .send_to_property_inspector(json!({
                 "type": "status",
                 "authenticated": auth.authenticated,
+                "realtimeStatus": self.realtime.status(),
                 "apiBaseUrl": cfg.api_base_url,
                 "activeChannelId": cfg.active_channel_id,
                 "configuratorUrl": url,
@@ -165,8 +240,13 @@ impl PluginRuntime {
             .await
     }
 
-    async fn handle_will_appear(&self, instance: &Instance, settings: &Value) -> OpenActionResult<()> {
+    async fn handle_will_appear(
+        &self,
+        instance: &Instance,
+        settings: &Value,
+    ) -> OpenActionResult<()> {
         let slot_cfg = self.ensure_slot_config(instance, settings).await;
+        self.sync_realtime_topics().await;
         let runtime = self
             .engine
             .refresh_slot(&instance.instance_id, &slot_cfg)
@@ -177,7 +257,11 @@ impl PluginRuntime {
     }
 
     async fn handle_will_disappear(&self, instance: &Instance) -> OpenActionResult<()> {
-        self.frame_cache.lock().await.invalidate(&instance.instance_id);
+        self.frame_cache
+            .lock()
+            .await
+            .invalidate(&instance.instance_id);
+        self.sync_realtime_topics().await;
         Ok(())
     }
 
@@ -209,7 +293,11 @@ impl PluginRuntime {
             .await
     }
 
-    async fn handle_dial_down(&self, instance: &Instance, settings: &Value) -> OpenActionResult<()> {
+    async fn handle_dial_down(
+        &self,
+        instance: &Instance,
+        settings: &Value,
+    ) -> OpenActionResult<()> {
         self.execute_and_render(instance, settings, SlotEvent::DialPress)
             .await
     }
@@ -226,6 +314,7 @@ impl PluginRuntime {
                     c.slots.insert(instance.instance_id.clone(), parsed.clone());
                 })
                 .await;
+            self.sync_realtime_topics().await;
             let runtime = self
                 .engine
                 .refresh_slot(&instance.instance_id, &parsed)
@@ -240,10 +329,7 @@ impl PluginRuntime {
         instance: &Instance,
         payload: &Value,
     ) -> OpenActionResult<()> {
-        let cmd = payload
-            .get("command")
-            .and_then(Value::as_str)
-            .unwrap_or("");
+        let cmd = payload.get("command").and_then(Value::as_str).unwrap_or("");
         match cmd {
             "openConfigurator" => {
                 let url = format!(
@@ -257,14 +343,7 @@ impl PluginRuntime {
             }
             "quickLabel" => {
                 if let Some(label) = payload.get("label").and_then(Value::as_str) {
-                    let mut cfg = self
-                        .config
-                        .get()
-                        .await
-                        .slots
-                        .get(&instance.instance_id)
-                        .cloned()
-                        .unwrap_or_else(|| default_config_for_uuid(&instance.action_uuid));
+                    let mut cfg = self.slot_config_for(instance).await;
                     cfg.visual.label = label.to_owned();
                     let _ = self
                         .config
@@ -401,11 +480,16 @@ macro_rules! define_twir_action {
     };
 }
 
+define_twir_action!(DashboardStatsAction, UUID_DASHBOARD_STATS);
 define_twir_action!(BrbAction, UUID_BRB);
 define_twir_action!(SongRequestsAction, UUID_SONG_REQUESTS);
-define_twir_action!(DudesSafeModeAction, UUID_DUDES_SAFE_MODE);
+define_twir_action!(TtsControlAction, UUID_TTS);
+define_twir_action!(StreamInfoPresetAction, UUID_STREAM_INFO);
+define_twir_action!(DonationGoalAction, UUID_DONATION_GOAL);
+define_twir_action!(EndCreditsAction, UUID_END_CREDITS);
+define_twir_action!(AlertBoxAction, UUID_ALERT_BOX);
+define_twir_action!(GiveawayAction, UUID_GIVEAWAY);
 define_twir_action!(ToggleResourceAction, UUID_TOGGLE);
 define_twir_action!(VariableAction, UUID_VARIABLE);
+define_twir_action!(DudesSafeModeAction, UUID_DUDES_SAFE_MODE);
 define_twir_action!(CustomApiAction, UUID_CUSTOM_API);
-define_twir_action!(DashboardStatsAction, UUID_DASHBOARD_STATS);
-define_twir_action!(BotToggleAction, UUID_BOT_TOGGLE);

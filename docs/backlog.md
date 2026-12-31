@@ -1,21 +1,19 @@
 # Технический бэклог и дорожная карта
 
-Список запланированных улучшений и follow-up задач после MVP (`v0.1.0`).
+Список запланированных улучшений и follow-up задач после интеграции с Twir MR `!577` (`v0.2.0`).
 
-## Фаза 1: Интеграция с серверным Twir MR `!577`
+## Завершено в `v0.2.0` (интеграция с Twir MR `!577`)
 
-Зависит от мёрджа `!577` в `Satont/twir`:
+- **Real-time GraphQL WebSocket (`graphql-transport-ws`):** подключён `/api/query` с OAuth `Bearer` + `X-Channel-ID`, динамическими подписками, `ping`/`pong`, ротацией токенов и автоматическим фоллбэком на REST-поллинг для серверов без `!577`.
+- **Живой таймер BRB:** подключён `GET /v1/channels/overlays/brb/state` + `overlaysBeRightBackStart` / `overlaysBeRightBackStop` + локальный посекундный отсчёт `MM:SS` без лишних запросов к сети.
+- **Обновлённый набор экшенов (13 кнопок):** добавлены `TTS Control`, `Stream Info Preset`, `Donation Goal`, `End Credits Roll`, `Alert Box`, `Giveaway`, поддержка `Keyword` в `Resource Toggle` и `Uptime` в `Live Stats`; удалён рискованный `Bot Platform Toggle`.
+- **Обновлён `client_uri`** в динамической регистрации OAuth-клиента (`https://github.com/twirapp/streamdeck`).
 
-- **Realtime SSE вместо поллинга:** подключить `GET /v1/events/stream` в `twir-deck-core` с экспоненциальным реконнектом, подпиской только на топики реально размещённых на деке кнопок и фоллбэком на поллинг для старых self-hosted инстансов.
-- **Живой таймер BRB:** заменить локальное состояние BRB на `GET /v1/channels/overlays/brb/state` + SSE топик `brb` с локальным посекундным обратным отсчётом `ends_at - now` без запросов к сети.
-- **Новые экшены:**
-  - **TTS Toggle / Auto-Read / Volume** (`GET`/`PATCH /v1/channels/overlays/tts` + SSE `tts`, поддержка энкодера громкости)
-  - **Donation Goal** (`GET /v1/channels/overlays/donation-goal`, `POST .../progress` с `ADD`/`SUBTRACT`/`SET` + шаблон `progress` + SSE `donation_goal`)
-  - **End Credits Roll** (`POST /v1/channels/overlays/end-credits/roll`)
-  - **Alert Box Toggle / Test Preview** (`GET`/`PATCH /v1/alert-boxes/{id}`, `POST .../preview` с `deliver_to_overlay: true`)
-  - **Stream Title & Category Preset** (`PATCH /v1/channels/stream-info` — пресеты «Just Chatting», «Игра» и т.д. в одно нажатие)
-  - **Now Playing** (живая обложка/трек по SSE `now_playing`)
-- **Дать актуальный `client_uri` в `oauth.rs`:** обновить `https://github.com/twirapp/twir-streamdeck` → `https://github.com/twirapp/streamdeck` при динамической регистрации OAuth-клиента.
+## Фаза 1: Расширения на стороне Twir API
+
+- **TTS Skip REST-эндпоинт:** в Twir MR `!577` REST-поверхность TTS содержит `GET` и `PATCH /v1/channels/overlays/tts` (пропуск текущей речи пока доступен только через чат-команду / внутреннюю подписку `overlaysTTSSkip`). После добавления `POST /v1/channels/overlays/tts/skip` в `twir` можно добавить режим `Skip` прямо в `TtsControl`.
+- **Поиск категорий в студии:** автодополнение `category_id` по названию игры в редакторе `Stream Info Preset` (как только появится OAuth REST-эндпоинт поиска категорий).
+- **Обложка трека Now Playing:** опциональная подгрузка и кэширование обложки `imageUrl` из `nowPlayingCurrentTrack` на фон кнопки `Song Requests`.
 
 ## Фаза 2: UX, кастомизация и надёжность
 

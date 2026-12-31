@@ -1,6 +1,6 @@
 # Архитектура
 
-Плагин собран как единый нативный бинарник Rust без внешних рантаймов (Python/Node.js). Бизнес-логика, OAuth, API Twir и рендеринг кнопок полностью отделены от OpenAction, поэтому один и тот же код работает в OpenDeck (в т.ч. на Fifine AmpliGame D6), Elgato Stream Deck, StreamDock, встроенной Virtual Web Deck и в будущих Direct HID адаптерах.
+Плагин собран как единый нативный бинарник Rust без внешних рантаймов (Python/Node.js). Бизнес-логика, OAuth, API Twir, GraphQL WebSocket подписки и рендеринг кнопок полностью отделены от OpenAction, поэтому один и тот же код работает в OpenDeck (в т.ч. на Fifine AmpliGame D6), Elgato Stream Deck, StreamDock, встроенной Virtual Web Deck и в будущих Direct HID адаптерах.
 
 ## Общая картина
 
@@ -21,10 +21,12 @@
            ┌──────────────────────────────┐                             ┌──────────────────────────────┐
            │ twir-deck-core               │                             │ twir-deck-render             │
            │ ActionEngine / TwirClient    │                             │ ButtonRenderer (resvg)       │
-           │ OAuthManager / ConfigStore   │                             │ SVG templates + 16 icons     │
-           │ ButtonSlot / SlotFrameCache  │                             │ PNG & 180°-rotated JPEG      │
-           └──────────────┬───────────────┘                             └──────────────────────────────┘
-                          │ HTTPS OAuth 2.1 Bearer + X-Channel-ID
+           │ RealtimeHandle (GraphQL WS)  │                             │ SVG templates + 21 icons     │
+           │ OAuthManager / ConfigStore   │                             │ PNG & 180°-rotated JPEG      │
+           │ ButtonSlot / SlotFrameCache  │                             └──────────────────────────────┘
+           └──────────────┬───────────────┘
+                          │ HTTPS REST + WSS /api/query (graphql-transport-ws)
+                          │ OAuth 2.1 Bearer + X-Channel-ID
                           ▼
            ┌──────────────────────────────┐
            │ Twir API (twir.app/api или   │
@@ -36,10 +38,10 @@
 
 | Крейт                           | Отвечает за                                                                                         | Не знает про                               |
 | ------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `crates/twir-deck-core`         | `AppConfig`/`ConfigStore`, `OAuthManager`, `TwirClient`, `ButtonSlot`, `ActionEngine`, `SlotFrameCache`, `PressDetector` | OpenAction, Axum, SVG/PNG рендер, USB HID  |
-| `crates/twir-deck-render`       | `ButtonRenderer` (`resvg` + `tiny-skia` + `image`), 5 SVG-шаблонов, `{{placeholder}}`, 16 иконок    | HTTP, Twir API, OpenAction, OAuth          |
+| `crates/twir-deck-core`         | `AppConfig`/`ConfigStore`, `OAuthManager`, `TwirClient`, `RealtimeHandle`, `ButtonSlot`, `ActionEngine`, `SlotFrameCache`, `PressDetector` | OpenAction, Axum, SVG/PNG рендер, USB HID  |
+| `crates/twir-deck-render`       | `ButtonRenderer` (`resvg` + `tiny-skia` + `image`), 5 SVG-шаблонов, `{{placeholder}}`, 21 иконка    | HTTP, Twir API, OpenAction, OAuth          |
 | `crates/twir-deck-server`       | Встроенный Axum-сервер (`127.0.0.1`), SPA конфигуратора (`static/index.html`), превью, Virtual Deck | OpenAction SDK, конкретные деки            |
-| `crates/twir-deck-openaction`   | Composition root (`main.rs`), 8 OpenAction экшенов (`actions.rs`), дефолтные пресеты (`presets.rs`), `twir-render-icons` | детали внутренней реализации OAuth/SVG |
+| `crates/twir-deck-openaction`   | Composition root (`main.rs`), 13 OpenAction экшенов (`actions.rs`), дефолтные пресеты (`presets.rs`), `twir-render-icons` | детали внутренней реализации OAuth/SVG |
 
 Направление зависимостей строго однонаправленное:
 
@@ -57,20 +59,21 @@ twir-deck-openaction ─┬─► twir-deck-server ─┬─► twir-deck-render
 2. При `key_up` → `PressDetector::on_key_up` сравнивает длительность с `long_press_ms` (по умолчанию `550 мс`) и возвращает `SlotEvent::ShortPress` или `SlotEvent::LongPress`.
    Для энкодеров события приходят напрямую как `SlotEvent::DialRotate { ticks, pressed }` и `SlotEvent::DialPress`.
 3. `PluginRuntime::execute_and_render` гарантирует наличие `SlotConfig` (приоритет: сохранённый `config.json` → настройки OpenAction → пресет из `presets.rs`).
-4. `ActionEngine::handle_event` выполняет операцию через `TwirClient` и обновляет `SlotRuntimeState` (состояние, `vars`, `progress`, `primary_value`, `is_on`).
+4. `ActionEngine::handle_event` выполняет операцию через `TwirClient`, обновляет `LiveStateCache` и возвращает `SlotRuntimeState` (состояние, `vars`, `progress`, `primary_value`, `is_on`).
    - При `CoreError::NotAuthenticated` слот переводится в `ButtonStateKind::Offline`.
    - При другой ошибке — в `ButtonStateKind::Error` + вызывается `instance.show_alert()`.
-5. `ButtonRenderer::render` собирает `ButtonRenderInput` (`visual` + `runtime` + `capabilities`), считает SHA-256 `state_hash()` и возвращает `ButtonFrame` (из LRU/HashMap-кэша до 256 записей или после рендера).
+5. `ButtonRenderer::render` собирает `ButtonRenderInput` (`visual` + `runtime` + `capabilities`), считает SHA-256 `state_hash()` и возвращает `ButtonFrame` (из кэша до 256 записей или после рендера).
 6. `SlotFrameCache::should_push` проверяет, изменился ли хэш для этого слота. Если кадр новый — сбрасывается нативный заголовок (`set_title("")`) и отправляется `set_image(data_uri)`.
 
-### Фоновая синхронизация и правки из студии
+### Real-Time GraphQL WS, локальный тик BRB и REST-фоллбэк
 
-- **Фоновый поллинг (`main.rs`):** раз в `poll_interval_ms` (по умолчанию `3500 мс`, кламп `1000..=60000`) обходит все видимые OpenAction-инстансы (`openaction::visible_instances`), вызывает `ActionEngine::refresh_slot` и пушит кадр **только** при изменении `state_hash()` (нулевой лишний трафик в деку).
-- **Живые правки из Web Configurator:** `twir-deck-server` публикует события в `broadcast::Sender<ServerNotification>`:
-  - `SlotUpdated { slot_id, config }` → `main.rs` тут же обновляет `instance.set_settings` и перерисовывает кнопку (`force = true`).
-  - `AuthChanged` / `ConfigChanged` → принудительно обновляет все видимые кнопки.
-
-*(После мёрджа серверного Twir MR `!577` фоновый поллинг будет заменён на push-подписку `GET /v1/events/stream` SSE — см. [docs/backlog.md](backlog.md).)*
+- **Динамический набор подписок (`RealtimeHandle`):** при появлении/исчезновении кнопок (`will_appear` / `will_disappear` / `SlotUpdated`) `PluginRuntime::sync_realtime_topics` вычисляет объединение нужных `RealtimeTopic` и обновляет подписки на открытом соединении (`subscribe` / `complete`) без лишних реконнектов.
+- **Первичная гидратация:** при получении `RealtimeEvent::Connected` видимые live-кнопки один раз гидратируются через REST (включая `GET /v1/channels/overlays/brb/state` для точного `ends_at`), после чего обновления приходят по push из WS.
+- **Локальный посекундный отсчёт BRB:** пока в `LiveStateCache` активен BRB-таймер, лёгкий 1-секундный таймер в `main.rs` пересчитывает `ends_at - Utc::now()` локально (`sync_instance_from_live`, ноль сетевых запросов) и пушит кадр в деку только при смене `MM:SS`.
+- **Умный фоновый REST-поллинг:** раз в `poll_interval_ms` (по умолчанию `3500 мс`) обходит видимые кнопки. Если все топики кнопки активно обслуживаются GraphQL WS (`is_slot_covered_by_realtime`), избыточные REST-запросы пропускаются (для `Live Stats` локально пересчитывается uptime). При недоступности OAuth WS (`FallbackPolling`, например на сервере без `!577`) поллинг прозрачно берёт на себя все кнопки.
+- **Живые правки из Web Configurator:** `twir-deck-server` публикует `ServerNotification`:
+  - `SlotUpdated { slot_id, config }` → `main.rs` обновляет `realtime` топики, `instance.set_settings` и перерисовывает кнопку (`force = true`).
+  - `AuthChanged` / `ConfigChanged` → сбрасывает `LiveStateCache`, переподключает `RealtimeHandle` и принудительно обновляет все видимые кнопки.
 
 ## Кросс-дековый контракт `ButtonSlot`
 
@@ -81,7 +84,7 @@ twir-deck-openaction ─┬─► twir-deck-server ─┬─► twir-deck-render
 - `SlotEvent` — нормализованные события ввода (`KeyDown`, `KeyUp`, `ShortPress`, `LongPress`, `DialRotate`, `DialPress`).
 - `ButtonFrame` — готовый кадр с сырыми `bytes` (для Direct HID) и `data_uri` (`data:image/png;base64,...` для OpenAction/Web).
 
-Чтобы добавить новый адаптер (например, прямой USB HID для Fifine D6 без OpenDeck), достаточно создать крейт `crates/twir-deck-hid`, подписаться на `ConfigStore`/`ServerNotification`, передавать события в `ActionEngine::handle_event` и отправлять `ButtonFrame.bytes` (с `ImageFormat::JpegRotated180`) в устройство.
+Чтобы добавить новый адаптер (например, прямой USB HID для Fifine D6 без OpenDeck), достаточно создать крейт `crates/twir-deck-hid`, подписаться на `ConfigStore`/`ServerNotification`/`RealtimeHandle`, передавать события в `ActionEngine::handle_event` и отправлять `ButtonFrame.bytes` (с `ImageFormat::JpegRotated180`) в устройство.
 
 ## Рендеринг и кэширование
 

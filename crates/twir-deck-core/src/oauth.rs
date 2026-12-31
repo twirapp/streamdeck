@@ -31,7 +31,8 @@ use url::Url;
 use crate::config::{ConfigStore, TwirEndpoints, atomic_write_private};
 use crate::{CoreError, Result};
 
-/// Default REST scopes requested by Twir Stream Deck during OAuth consent.
+/// Default OAuth scopes requested by Twir Stream Deck during OAuth consent
+/// (covering REST actions and GraphQL WebSocket subscriptions).
 pub const DEFAULT_OAUTH_SCOPES: &str = "\
 dashboard:read dashboard:edit \
 overlays:read overlays:edit \
@@ -39,6 +40,7 @@ song_requests:read song_requests:edit \
 events:read events:edit \
 commands:read commands:edit \
 timers:read timers:edit \
+keywords:read keywords:edit \
 variables:read variables:edit \
 giveaways:read giveaways:edit \
 moderation:read moderation:edit \
@@ -431,7 +433,7 @@ impl OAuthManager {
 
         let payload = serde_json::json!({
             "client_name": "Twir Stream Deck",
-            "client_uri": "https://github.com/twirapp/twir-streamdeck",
+            "client_uri": "https://github.com/twirapp/streamdeck",
             "redirect_uris": ["http://127.0.0.1/callback"],
             "grant_types": ["authorization_code", "refresh_token"],
             "response_types": ["code"],

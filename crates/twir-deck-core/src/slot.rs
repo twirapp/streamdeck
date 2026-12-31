@@ -51,7 +51,9 @@ pub enum SlotEvent {
 }
 
 /// Visual state of a button slot.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+#[derive(
+    Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash, Default,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum ButtonStateKind {
     #[default]
@@ -153,6 +155,7 @@ pub enum ToggleTargetKind {
     Event,
     Command,
     Timer,
+    Keyword,
 }
 
 /// Variable button operation mode.
@@ -166,16 +169,66 @@ pub enum VariableMode {
     EvaluateScript,
 }
 
-/// KPI metric displayed by the Dashboard Stats button (MR !574).
+/// KPI metric displayed by the Live Stats button.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum DashboardMetric {
     #[default]
     Viewers,
+    Uptime,
     Followers,
     Messages,
     Subs,
     Emotes,
+}
+
+/// TTS Overlay control mode.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum TtsControlMode {
+    #[default]
+    ToggleEnabled,
+    ToggleAutoRead,
+    VolumeUp,
+    VolumeDown,
+}
+
+/// Streaming platform targeted by `PATCH /v1/channels/stream-info`.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum StreamPlatform {
+    #[default]
+    Twitch,
+    Kick,
+    VkVideoLive,
+}
+
+impl StreamPlatform {
+    pub const fn as_api_str(self) -> &'static str {
+        match self {
+            Self::Twitch => "twitch",
+            Self::Kick => "kick",
+            Self::VkVideoLive => "vk_video_live",
+        }
+    }
+}
+
+/// Alert Box action mode.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum AlertBoxMode {
+    #[default]
+    ToggleEnabled,
+    Preview,
+}
+
+/// Giveaway action mode.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum GiveawayMode {
+    #[default]
+    ToggleStartStop,
+    ChooseWinner,
 }
 
 /// Typed action configuration attached to a `ButtonSlot`.
@@ -197,6 +250,53 @@ pub enum ActionConfig {
         volume_step: i64,
         #[serde(default)]
         long_press_mode: Option<SongRequestMode>,
+    },
+    TtsControl {
+        #[serde(default)]
+        mode: TtsControlMode,
+        #[serde(default = "default_tts_volume_step")]
+        volume_step: i32,
+        #[serde(default)]
+        long_press_mode: Option<TtsControlMode>,
+    },
+    StreamInfoPreset {
+        #[serde(default)]
+        platform: StreamPlatform,
+        #[serde(default)]
+        title: String,
+        #[serde(default)]
+        category_id: String,
+        #[serde(default)]
+        category_name: String,
+    },
+    DonationGoal {
+        #[serde(default = "default_goal_step")]
+        step: String,
+        #[serde(default = "default_true")]
+        long_press_subtracts: bool,
+    },
+    EndCredits,
+    AlertBox {
+        #[serde(default)]
+        alert_box_id: String,
+        #[serde(default)]
+        alert_box_name: String,
+        #[serde(default)]
+        mode: AlertBoxMode,
+        #[serde(default = "default_alert_event_type")]
+        event_type: String,
+        #[serde(default = "default_true")]
+        long_press_preview: bool,
+    },
+    Giveaway {
+        #[serde(default)]
+        giveaway_id: String,
+        #[serde(default)]
+        giveaway_name: String,
+        #[serde(default)]
+        mode: GiveawayMode,
+        #[serde(default = "default_true")]
+        long_press_choose_winner: bool,
     },
     DudesSafeMode,
     ToggleResource {
@@ -237,10 +337,6 @@ pub enum ActionConfig {
         #[serde(default)]
         metric: DashboardMetric,
     },
-    BotToggle {
-        #[serde(default = "default_platform")]
-        platform: String,
-    },
 }
 
 fn default_brb_minutes() -> i32 {
@@ -252,17 +348,23 @@ fn default_true() -> bool {
 fn default_volume_step() -> i64 {
     10
 }
+fn default_tts_volume_step() -> i32 {
+    10
+}
 fn default_delta() -> i64 {
     1
+}
+fn default_goal_step() -> String {
+    "5".into()
+}
+fn default_alert_event_type() -> String {
+    "FOLLOW".into()
 }
 fn default_http_method() -> String {
     "GET".into()
 }
 fn default_custom_path() -> String {
     "/v1/events".into()
-}
-fn default_platform() -> String {
-    "TWITCH".into()
 }
 
 impl Default for ActionConfig {

@@ -8,6 +8,7 @@ pub mod api;
 pub mod config;
 pub mod executor;
 pub mod oauth;
+pub mod realtime;
 pub mod slot;
 
 use thiserror::Error;

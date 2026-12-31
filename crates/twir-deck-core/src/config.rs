@@ -47,8 +47,35 @@ pub struct AppConfig {
     pub poll_interval_ms: u64,
 
     /// Saved slot configurations keyed by slot ID (e.g. OpenAction context ID or virtual deck slot).
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_slots_lenient")]
     pub slots: BTreeMap<String, SlotConfig>,
+}
+
+/// Deserializes `slots` while gracefully skipping entries whose action variant was removed
+/// (for example legacy `bot_toggle` buttons from pre-0.2 configs) so startup never fails.
+fn deserialize_slots_lenient<'de, D>(
+    deserializer: D,
+) -> std::result::Result<BTreeMap<String, SlotConfig>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let raw = BTreeMap::<String, serde_json::Value>::deserialize(deserializer)?;
+    let mut out = BTreeMap::new();
+    for (slot_id, value) in raw {
+        match serde_json::from_value::<SlotConfig>(value) {
+            Ok(cfg) => {
+                out.insert(slot_id, cfg);
+            }
+            Err(err) => {
+                tracing::warn!(
+                    slot_id = %slot_id,
+                    error = %err,
+                    "skipping unsupported or legacy slot config entry"
+                );
+            }
+        }
+    }
+    Ok(out)
 }
 
 fn default_api_base_url() -> String {
@@ -150,6 +177,19 @@ impl TwirEndpoints {
         } else {
             format!("{}/api/{}", self.origin, clean)
         }
+    }
+
+    /// GraphQL WebSocket endpoint (`wss://<host>/api/query` or `ws://<host>/api/query`)
+    /// for `graphql-transport-ws` subscriptions.
+    pub fn graphql_ws_url(&self) -> String {
+        let ws_origin = if let Some(rest) = self.origin.strip_prefix("https://") {
+            format!("wss://{rest}")
+        } else if let Some(rest) = self.origin.strip_prefix("http://") {
+            format!("ws://{rest}")
+        } else {
+            self.origin.clone()
+        };
+        format!("{ws_origin}/api/query")
     }
 }
 
@@ -260,10 +300,32 @@ mod tests {
             ep.api_url("/api/v1/events"),
             "https://twir.app/api/v1/events"
         );
+        assert_eq!(ep.graphql_ws_url(), "wss://twir.app/api/query");
 
         let local = TwirEndpoints::from_base_url("http://127.0.0.1:3005").unwrap();
         assert_eq!(local.origin(), "http://127.0.0.1:3005");
         assert_eq!(local.api_resource(), "http://127.0.0.1:3005/api");
+        assert_eq!(local.graphql_ws_url(), "ws://127.0.0.1:3005/api/query");
+    }
+
+    #[test]
+    fn skips_legacy_bot_toggle_slots_on_deserialize() {
+        let raw = r#"{
+            "api_base_url": "https://twir.app",
+            "slots": {
+                "legacy-bot": {
+                    "action": { "kind": "bot_toggle", "platform": "TWITCH" },
+                    "visual": { "label": "Bot" }
+                },
+                "valid-brb": {
+                    "action": { "kind": "brb", "minutes": 5 },
+                    "visual": { "label": "BRB" }
+                }
+            }
+        }"#;
+        let parsed: AppConfig = serde_json::from_str(raw).unwrap();
+        assert!(!parsed.slots.contains_key("legacy-bot"));
+        assert!(parsed.slots.contains_key("valid-brb"));
     }
 
     #[test]

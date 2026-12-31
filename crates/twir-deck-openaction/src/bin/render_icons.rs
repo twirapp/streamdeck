@@ -21,14 +21,19 @@ fn main() -> anyhow::Result<()> {
 
     let specs: &[(&str, &str, &str, &str)] = &[
         ("plugin", "twir", "Twir", "#7C6CFF"),
+        ("stats", "chart", "Stats", "#2EE59D"),
         ("brb", "clock", "BRB", "#F5B841"),
         ("songs", "play_pause", "Songs", "#2EE59D"),
-        ("dudes", "shield", "Safe", "#FF5C72"),
+        ("tts", "mic", "TTS", "#5AC8FA"),
+        ("stream-info", "tag", "Info", "#7C6CFF"),
+        ("donation-goal", "target", "Goal", "#2EE59D"),
+        ("end-credits", "film", "Credits", "#C084FC"),
+        ("alert-box", "bell", "Alerts", "#F5B841"),
+        ("giveaway", "gift", "Giveaway", "#FF5C72"),
         ("toggle", "toggle", "Toggle", "#7C6CFF"),
         ("variable", "hash", "Var", "#5AC8FA"),
+        ("dudes", "shield", "Safe", "#FF5C72"),
         ("custom", "code", "API", "#C084FC"),
-        ("stats", "chart", "Stats", "#2EE59D"),
-        ("bot", "bot", "Bot", "#7C6CFF"),
     ];
 
     for &(file_stem, icon, label, accent) in specs {
@@ -66,6 +71,10 @@ fn main() -> anyhow::Result<()> {
         std::fs::write(out_dir.join(format!("{file_stem}.png")), &frame.bytes)?;
     }
 
-    println!("Rendered {} plugin icons into {}", specs.len(), out_dir.display());
+    println!(
+        "Rendered {} plugin icons into {}",
+        specs.len(),
+        out_dir.display()
+    );
     Ok(())
 }

@@ -33,6 +33,32 @@ pub fn icon_svg_paths(name: &str, color: &str) -> String {
             r#"<polygon points="4,9 9,9 14,5 14,19 9,15 4,15" fill="{color}"/>
                <path d="M17.5 9a4.5 4.5 0 0 1 0 6" fill="none" stroke="{color}" stroke-width="2.2" stroke-linecap="round"/>"#
         ),
+        "mic" | "tts" => format!(
+            r#"<rect x="9" y="3" width="6" height="11" rx="3" fill="{color}"/>
+               <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="{color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>"#
+        ),
+        "tag" | "stream_info" | "broadcast" => format!(
+            r#"<path d="M4 12.5V5a1 1 0 0 1 1-1h7.5l7.5 7.5a1.5 1.5 0 0 1 0 2.1l-6.4 6.4a1.5 1.5 0 0 1-2.1 0L4 12.5z" fill="none" stroke="{color}" stroke-width="2.1" stroke-linejoin="round"/>
+               <circle cx="8.5" cy="8.5" r="1.6" fill="{color}"/>"#
+        ),
+        "target" | "goal" => format!(
+            r#"<circle cx="12" cy="12" r="9" fill="none" stroke="{color}" stroke-width="2.1"/>
+               <circle cx="12" cy="12" r="5" fill="none" stroke="{color}" stroke-width="2.1"/>
+               <circle cx="12" cy="12" r="2" fill="{color}"/>"#
+        ),
+        "film" | "credits" => format!(
+            r#"<rect x="3" y="5" width="18" height="14" rx="2.2" fill="none" stroke="{color}" stroke-width="2.1"/>
+               <path d="M7.5 5v14M16.5 5v14M3 9.5h4.5M3 14.5h4.5M16.5 9.5H21M16.5 14.5H21" stroke="{color}" stroke-width="1.9" stroke-linecap="round"/>"#
+        ),
+        "bell" | "alert" => format!(
+            r#"<path d="M18 15.5V11a6 6 0 1 0-12 0v4.5L4 18h16l-2-2.5z" fill="none" stroke="{color}" stroke-width="2.1" stroke-linejoin="round"/>
+               <path d="M10 20a2 2 0 0 0 4 0" fill="none" stroke="{color}" stroke-width="2.1" stroke-linecap="round"/>"#
+        ),
+        "gift" | "giveaway" => format!(
+            r#"<rect x="4" y="9" width="16" height="11" rx="2" fill="none" stroke="{color}" stroke-width="2.1"/>
+               <path d="M3 9h18M12 9v11" stroke="{color}" stroke-width="2.1" stroke-linecap="round"/>
+               <path d="M12 9H8.5a2.2 2.2 0 1 1 0-4.4C10.8 4.6 12 9 12 9zm0 0h3.5a2.2 2.2 0 1 0 0-4.4C13.2 4.6 12 9 12 9z" fill="none" stroke="{color}" stroke-width="1.9" stroke-linejoin="round"/>"#
+        ),
         "trash" | "clear" => format!(
             r#"<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1.5 1.5 0 0 0 1.5 1.4h7A1.5 1.5 0 0 0 17 20l1-13" fill="none" stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                <path d="M10 11v6M14 11v6" stroke="{color}" stroke-width="2" stroke-linecap="round"/>"#
@@ -55,12 +81,6 @@ pub fn icon_svg_paths(name: &str, color: &str) -> String {
             r#"<rect x="4" y="13" width="3.8" height="7" rx="1" fill="{color}"/>
                <rect x="10.1" y="8" width="3.8" height="12" rx="1" fill="{color}"/>
                <rect x="16.2" y="4" width="3.8" height="16" rx="1" fill="{color}"/>"#
-        ),
-        "bot" => format!(
-            r#"<rect x="4" y="7" width="16" height="12" rx="3" fill="none" stroke="{color}" stroke-width="2.1"/>
-               <path d="M12 3v4M9 13h.01M15 13h.01" stroke="{color}" stroke-width="2.5" stroke-linecap="round"/>
-               <circle cx="9" cy="13" r="1.4" fill="{color}"/>
-               <circle cx="15" cy="13" r="1.4" fill="{color}"/>"#
         ),
         "twir" => format!(
             r#"<path d="M4 6h16v3.5h-6V19h-4V9.5H4V6z" fill="{color}"/>
@@ -85,12 +105,17 @@ pub fn available_icons() -> &'static [&'static str] {
         "skip",
         "volume_up",
         "volume_down",
+        "mic",
+        "tag",
+        "target",
+        "film",
+        "bell",
+        "gift",
         "trash",
         "shield",
         "toggle",
         "hash",
         "code",
         "chart",
-        "bot",
     ]
 }

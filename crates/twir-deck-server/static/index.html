@@ -133,9 +133,15 @@
         <span>Cross-deck button configurator &amp; Virtual Deck</span>
       </div>
     </div>
-    <div class="pill">
-      <span id="authDot" class="dot"></span>
-      <span id="authLabel">Checking connection…</span>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <div class="pill" title="Realtime GraphQL WebSocket subscription status">
+        <span id="rtDot" class="dot"></span>
+        <span id="rtLabel">WS: idle</span>
+      </div>
+      <div class="pill">
+        <span id="authDot" class="dot"></span>
+        <span id="authLabel">Checking connection…</span>
+      </div>
     </div>
   </header>
 
@@ -187,14 +193,19 @@
               <div>
                 <label>Action Type</label>
                 <select id="actionKind" onchange="onActionKindChanged()">
-                  <option value="brb">BRB Start / Stop</option>
+                  <option value="dashboard_stats">Live Stats KPI</option>
+                  <option value="brb">BRB Timer (Start / Stop)</option>
                   <option value="song_requests">Song Requests</option>
-                  <option value="dudes_safe_mode">Dudes Safe Mode</option>
-                  <option value="toggle_resource">Event / Command / Timer Toggle</option>
+                  <option value="tts_control">TTS Control</option>
+                  <option value="stream_info_preset">Stream Info Preset</option>
+                  <option value="donation_goal">Donation Goal</option>
+                  <option value="end_credits">End Credits Roll</option>
+                  <option value="alert_box">Alert Box</option>
+                  <option value="giveaway">Giveaway</option>
+                  <option value="toggle_resource">Event / Command / Timer / Keyword Toggle</option>
                   <option value="variable">Variable Counter / Script</option>
+                  <option value="dudes_safe_mode">Dudes Safe Mode</option>
                   <option value="custom_api">Custom Twir REST API</option>
-                  <option value="dashboard_stats">Dashboard Stats (MR !574)</option>
-                  <option value="bot_toggle">Bot Platform Toggle (MR !574)</option>
                 </select>
               </div>
               <div>
@@ -309,6 +320,18 @@
           iconSel.appendChild(opt);
         });
       }
+
+      const rtDot = document.getElementById("rtDot");
+      const rtLabel = document.getElementById("rtLabel");
+      const rtMap = {
+        connected: ["Realtime WS", true],
+        connecting: ["WS connecting…", false],
+        fallback_polling: ["REST Polling (fallback)", false],
+        disconnected: ["WS idle", false],
+      };
+      const [rtText, rtOn] = rtMap[st.realtime_status] || ["WS idle", false];
+      rtLabel.textContent = rtText;
+      rtDot.classList.toggle("on", rtOn);
 
       const dot = document.getElementById("authDot");
       const label = document.getElementById("authLabel");
@@ -486,14 +509,19 @@
     function onActionKindChanged() {
       const kind = document.getElementById("actionKind").value;
       const defaults = {
-        brb: { kind: "brb", minutes: 5, text: "", long_press_stops: true },
-        song_requests: { kind: "song_requests", mode: "play_pause", volume_step: 10, long_press_mode: null },
+        dashboard_stats: { kind: "dashboard_stats", metric: "viewers" },
+        brb: { kind: "brb", minutes: 5, text: "AFK FOR", long_press_stops: true },
+        song_requests: { kind: "song_requests", mode: "play_pause", volume_step: 10, long_press_mode: "skip" },
+        tts_control: { kind: "tts_control", mode: "toggle_enabled", volume_step: 10, long_press_mode: "toggle_auto_read" },
+        stream_info_preset: { kind: "stream_info_preset", platform: "twitch", title: "", category_id: "", category_name: "" },
+        donation_goal: { kind: "donation_goal", step: "5", long_press_subtracts: true },
+        end_credits: { kind: "end_credits" },
+        alert_box: { kind: "alert_box", alert_box_id: "", alert_box_name: "Alerts", mode: "toggle_enabled", event_type: "FOLLOW", long_press_preview: true },
+        giveaway: { kind: "giveaway", giveaway_id: "", giveaway_name: "Giveaway", mode: "toggle_start_stop", long_press_choose_winner: true },
         dudes_safe_mode: { kind: "dudes_safe_mode" },
-        toggle_resource: { kind: "toggle_resource", target_kind: "event", target_id: "", target_name: "" },
+        toggle_resource: { kind: "toggle_resource", target_kind: "command", target_id: "", target_name: "" },
         variable: { kind: "variable", mode: "increment", variable_id: "", variable_name: "", step: 1, set_value: "0", script: "", long_press_reset: true },
         custom_api: { kind: "custom_api", method: "GET", path: "/v1/events", body_json: "", value_json_path: "" },
-        dashboard_stats: { kind: "dashboard_stats", metric: "viewers" },
-        bot_toggle: { kind: "bot_toggle", platform: "TWITCH" },
       };
       currentConfig.action = defaults[kind];
       renderActionFields();
@@ -529,13 +557,100 @@
             </div>
             <div><label>Volume Step</label><input type="number" min="1" max="50" value="${a.volume_step ?? 10}" oninput="currentConfig.action.volume_step=+this.value||10" /></div>
           </div>`;
+      } else if (a.kind === "tts_control") {
+        el.innerHTML = `
+          <div class="row">
+            <div><label>Short Press Mode</label>
+              <select onchange="currentConfig.action.mode=this.value">
+                ${["toggle_enabled","toggle_auto_read","volume_up","volume_down"].map(m =>
+                  `<option value="${m}" ${a.mode===m?"selected":""}>${m}</option>`).join("")}
+              </select>
+            </div>
+            <div><label>Volume Step (Encoder / Buttons)</label>
+              <input type="number" min="1" max="50" value="${a.volume_step ?? 10}" oninput="currentConfig.action.volume_step=+this.value||10" />
+            </div>
+          </div>`;
+      } else if (a.kind === "stream_info_preset") {
+        el.innerHTML = `
+          <div class="row">
+            <div><label>Platform</label>
+              <select onchange="currentConfig.action.platform=this.value">
+                ${[["twitch","Twitch"],["kick","Kick"],["vk_video_live","VK Video Live"]].map(([v,lbl]) =>
+                  `<option value="${v}" ${a.platform===v?"selected":""}>${lbl}</option>`).join("")}
+              </select>
+            </div>
+            <div><label>Category ID</label><input value="${escapeAttr(a.category_id || "")}" oninput="currentConfig.action.category_id=this.value" placeholder="e.g. 509658" /></div>
+          </div>
+          <div class="row">
+            <div><label>Stream Title</label><input value="${escapeAttr(a.title || "")}" oninput="currentConfig.action.title=this.value" placeholder="New stream title" /></div>
+            <div><label>Category Display Name</label><input value="${escapeAttr(a.category_name || "")}" oninput="currentConfig.action.category_name=this.value" placeholder="Just Chatting" /></div>
+          </div>`;
+      } else if (a.kind === "donation_goal") {
+        el.innerHTML = `
+          <div class="row">
+            <div><label>Step Amount (tap +step / hold -step)</label>
+              <input value="${escapeAttr(a.step || "5")}" oninput="currentConfig.action.step=this.value" placeholder="5" />
+            </div>
+            <div><label>Long Press Subtracts</label>
+              <select onchange="currentConfig.action.long_press_subtracts=this.value==='true'">
+                <option value="true" ${a.long_press_subtracts!==false?"selected":""}>Yes (-step)</option>
+                <option value="false" ${a.long_press_subtracts===false?"selected":""}>No</option>
+              </select>
+            </div>
+          </div>`;
+      } else if (a.kind === "end_credits") {
+        el.innerHTML = '<p class="hint">Triggers Twir End Credits overlay playback (POST /v1/channels/overlays/end-credits/roll).</p>';
+      } else if (a.kind === "alert_box") {
+        el.innerHTML = `
+          <div class="row">
+            <div><label>Alert Box</label><select id="alertBoxPicker"><option value="">Loading…</option></select></div>
+            <div><label>Mode</label>
+              <select onchange="currentConfig.action.mode=this.value">
+                <option value="toggle_enabled" ${a.mode==="toggle_enabled"?"selected":""}>Toggle Enabled / Muted</option>
+                <option value="preview" ${a.mode==="preview"?"selected":""}>Send Test Preview</option>
+              </select>
+            </div>
+          </div>
+          <label>Preview Event Type (for Preview mode or long-press test)</label>
+          <input value="${escapeAttr(a.event_type || "FOLLOW")}" oninput="currentConfig.action.event_type=this.value" placeholder="FOLLOW / DONATE / RAIDED / SUBSCRIBE" />`;
+        const boxes = await fetchResourceOptions("alert-boxes");
+        const picker = document.getElementById("alertBoxPicker");
+        if (picker) {
+          picker.innerHTML = '<option value="">Select alert box…</option>' + boxes.map(b =>
+            `<option value="${escapeAttr(b.id)}" ${a.alert_box_id===b.id?"selected":""}>${escapeHtml(b.name)} (${b.enabled ? "ON" : "MUTED"})</option>`).join("");
+          picker.onchange = () => {
+            currentConfig.action.alert_box_id = picker.value;
+            currentConfig.action.alert_box_name = picker.options[picker.selectedIndex]?.text?.replace(/ \((ON|MUTED)\)$/, "") || "Alerts";
+          };
+        }
+      } else if (a.kind === "giveaway") {
+        el.innerHTML = `
+          <div class="row">
+            <div><label>Giveaway (blank = latest)</label><select id="giveawayPicker"><option value="">Loading…</option></select></div>
+            <div><label>Mode</label>
+              <select onchange="currentConfig.action.mode=this.value">
+                <option value="toggle_start_stop" ${a.mode==="toggle_start_stop"?"selected":""}>Start / Stop (Hold: Pick Winner)</option>
+                <option value="choose_winner" ${a.mode==="choose_winner"?"selected":""}>Pick Winner</option>
+              </select>
+            </div>
+          </div>`;
+        const gws = await fetchResourceOptions("giveaways");
+        const picker = document.getElementById("giveawayPicker");
+        if (picker) {
+          picker.innerHTML = '<option value="">Latest channel giveaway</option>' + gws.map(g =>
+            `<option value="${escapeAttr(g.id)}" ${a.giveaway_id===g.id?"selected":""}>${escapeHtml(g.keyword || g.type || g.id)}</option>`).join("");
+          picker.onchange = () => {
+            currentConfig.action.giveaway_id = picker.value;
+            currentConfig.action.giveaway_name = picker.options[picker.selectedIndex]?.text || "Giveaway";
+          };
+        }
       } else if (a.kind === "toggle_resource") {
-        const plural = a.target_kind === "command" ? "commands" : a.target_kind === "timer" ? "timers" : "events";
+        const plural = a.target_kind === "command" ? "commands" : a.target_kind === "timer" ? "timers" : a.target_kind === "keyword" ? "keywords" : "events";
         el.innerHTML = `
           <div class="row">
             <div><label>Resource Kind</label>
               <select onchange="currentConfig.action.target_kind=this.value;currentConfig.action.target_id='';renderActionFields()">
-                ${["event","command","timer"].map(k => `<option value="${k}" ${a.target_kind===k?"selected":""}>${k}</option>`).join("")}
+                ${["event","command","timer","keyword"].map(k => `<option value="${k}" ${a.target_kind===k?"selected":""}>${k}</option>`).join("")}
               </select>
             </div>
             <div><label>Target ID</label><select id="resPicker"><option value="">Loading…</option></select></div>
@@ -544,7 +659,7 @@
         const picker = document.getElementById("resPicker");
         if (picker) {
           picker.innerHTML = '<option value="">Select item…</option>' + items.map(it => {
-            const label = it.name || it.description || it.type || it.id;
+            const label = it.name || it.text || it.description || it.type || it.id;
             return `<option value="${escapeAttr(it.id)}" ${a.target_id===it.id?"selected":""}>${escapeHtml(label)}</option>`;
           }).join("");
           picker.onchange = () => {
@@ -594,12 +709,7 @@
       } else if (a.kind === "dashboard_stats") {
         el.innerHTML = `<label>Metric</label>
           <select onchange="currentConfig.action.metric=this.value">
-            ${["viewers","followers","messages","subs","emotes"].map(m => `<option value="${m}" ${a.metric===m?"selected":""}>${m}</option>`).join("")}
-          </select>`;
-      } else if (a.kind === "bot_toggle") {
-        el.innerHTML = `<label>Platform</label>
-          <select onchange="currentConfig.action.platform=this.value">
-            ${["TWITCH","VKVIDEO","KICK"].map(p => `<option value="${p}" ${a.platform===p?"selected":""}>${p}</option>`).join("")}
+            ${["viewers","uptime","followers","messages","subs","emotes"].map(m => `<option value="${m}" ${a.metric===m?"selected":""}>${m}</option>`).join("")}
           </select>`;
       } else {
         el.innerHTML = '<p class="hint">Toggles Dudes emergency Safe Mode with live ON/OFF status.</p>';

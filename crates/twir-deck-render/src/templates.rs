@@ -21,7 +21,16 @@ struct ResolvedPalette {
     font_family: String,
 }
 
-fn default_palette(state: ButtonStateKind) -> (&'static str, &'static str, &'static str, &'static str, &'static str, &'static str) {
+fn default_palette(
+    state: ButtonStateKind,
+) -> (
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+) {
     // (bg_start, bg_end, accent, text, subtext, border)
     match state {
         ButtonStateKind::Idle => (
@@ -157,7 +166,9 @@ fn sanitize_color(raw: &str, fallback: &str) -> String {
     {
         return trimmed.to_owned();
     }
-    if trimmed.chars().all(|c| c.is_ascii_alphabetic()) && !trimmed.is_empty() && trimmed.len() <= 24
+    if trimmed.chars().all(|c| c.is_ascii_alphabetic())
+        && !trimmed.is_empty()
+        && trimmed.len() <= 24
     {
         return trimmed.to_owned();
     }

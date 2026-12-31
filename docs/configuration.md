@@ -38,8 +38,8 @@
 | `active_channel_id` | `string \| null`           | `null`               | UUID целевого канала для заголовка `X-Channel-ID`. `null` = собственный канал пользователя.      |
 | `local_server_port` | `u16`                      | `38417`              | Предпочтительный порт `127.0.0.1` для встроенной студии (если занят — берётся эфемерный порт `0`).|
 | `long_press_ms`     | `u64`                      | `550`                | Порог долгого нажатия в миллисекундах (клампится в студии к `200..=3000`).                       |
-| `poll_interval_ms`  | `u64`                      | `3500`               | Интервал фонового опроса состояния кнопок в миллисекундах (клампится к `1000..=60000`).          |
-| `slots`             | `Record<string, SlotConfig>`| `{}`                | Конфигурации всех слотов по их `SlotId` (OpenAction `context` или ID виртуального слота).        |
+| `poll_interval_ms`  | `u64`                      | `3500`               | Интервал фонового REST-поллинга для не-WS кнопок и режима фоллбэка (клампится к `1000..=60000`). |
+| `slots`             | `Record<string, SlotConfig>`| `{}`                | Конфигурации всех слотов по их `SlotId`. Устаревшие типы слотов (например удалённый `bot_toggle`) безопасно пропускаются при чтении. |
 
 Пример минимального `config.json`:
 
@@ -68,6 +68,7 @@
    - `events:read events:edit`
    - `commands:read commands:edit`
    - `timers:read timers:edit`
+   - `keywords:read keywords:edit`
    - `variables:read variables:edit`
    - `giveaways:read giveaways:edit`
    - `moderation:read moderation:edit`

@@ -21,6 +21,7 @@ use tower_http::cors::CorsLayer;
 use twir_deck_core::api::{DashboardChannel, TwirClient};
 use twir_deck_core::config::{AppConfig, ConfigStore};
 use twir_deck_core::executor::ActionEngine;
+use twir_deck_core::realtime::{RealtimeHandle, RealtimeStatus};
 use twir_deck_core::slot::{
     ButtonRenderInput, ButtonStateKind, ButtonVisualConfig, SlotCapabilities, SlotConfig,
     SlotEvent, SlotRuntimeState,
@@ -48,6 +49,7 @@ pub struct ServerState {
     pub client: TwirClient,
     pub engine: ActionEngine,
     pub renderer: ButtonRenderer,
+    pub realtime: Option<RealtimeHandle>,
     pub notifications: broadcast::Sender<ServerNotification>,
 }
 
@@ -74,6 +76,7 @@ pub async fn start_server(
     client: TwirClient,
     engine: ActionEngine,
     renderer: ButtonRenderer,
+    realtime: Option<RealtimeHandle>,
 ) -> std::io::Result<RunningServer> {
     let preferred = config.get().await.local_server_port;
     let listener = match TcpListener::bind(("127.0.0.1", preferred)).await {
@@ -88,6 +91,7 @@ pub async fn start_server(
         client,
         engine,
         renderer,
+        realtime,
         notifications: tx.clone(),
     };
 
@@ -159,10 +163,16 @@ async fn get_status(State(state): State<Arc<ServerState>>) -> Json<Value> {
     } else {
         None
     };
+    let realtime_status = state
+        .realtime
+        .as_ref()
+        .map(RealtimeHandle::status)
+        .unwrap_or(RealtimeStatus::Disconnected);
 
     Json(json!({
         "auth": auth,
         "user": user,
+        "realtime_status": realtime_status,
         "config": {
             "api_base_url": cfg.api_base_url,
             "client_id": cfg.client_id,
@@ -269,7 +279,9 @@ async fn logout(State(state): State<Arc<ServerState>>) -> Result<Json<Value>, Ap
 
 async fn list_channels(State(state): State<Arc<ServerState>>) -> Result<Json<Value>, ApiError> {
     match state.client.list_dashboards().await {
-        Ok(dashboards) => Ok(Json(json!({ "channels": dashboards, "source": "dashboards" }))),
+        Ok(dashboards) => Ok(Json(
+            json!({ "channels": dashboards, "source": "dashboards" }),
+        )),
         Err(_) => {
             // Graceful fallback for production Twir prior to MR !574 merge.
             let info = state.client.userinfo().await?;
@@ -297,10 +309,22 @@ async fn list_resources(
 ) -> Result<Json<Value>, ApiError> {
     match kind.as_str() {
         "events" => Ok(Json(json!({ "items": state.client.list_events().await? }))),
-        "commands" => Ok(Json(json!({ "items": state.client.list_commands().await? }))),
+        "commands" => Ok(Json(
+            json!({ "items": state.client.list_commands().await? }),
+        )),
         "timers" => Ok(Json(json!({ "items": state.client.list_timers().await? }))),
-        "variables" => Ok(Json(json!({ "items": state.client.list_variables().await? }))),
-        "giveaways" => Ok(Json(json!({ "items": state.client.list_giveaways().await? }))),
+        "keywords" => Ok(Json(
+            json!({ "items": state.client.list_keywords().await? }),
+        )),
+        "variables" => Ok(Json(
+            json!({ "items": state.client.list_variables().await? }),
+        )),
+        "giveaways" => Ok(Json(
+            json!({ "items": state.client.list_giveaways().await? }),
+        )),
+        "alert-boxes" => Ok(Json(
+            json!({ "items": state.client.list_alert_boxes().await? }),
+        )),
         other => Err(ApiError(
             StatusCode::BAD_REQUEST,
             format!("unknown resource kind '{other}'"),
@@ -446,18 +470,66 @@ async fn render_preview(
     Json(req): Json<PreviewRequest>,
 ) -> Result<Json<Value>, ApiError> {
     let mut vars = req.vars;
-    vars.entry("brb.status".into()).or_insert_with(|| "5m".into());
-    vars.entry("brb.minutes".into()).or_insert_with(|| "5".into());
+    vars.entry("brb.status".into())
+        .or_insert_with(|| "04:30".into());
+    vars.entry("brb.remaining".into())
+        .or_insert_with(|| "04:30".into());
+    vars.entry("brb.minutes".into())
+        .or_insert_with(|| "5".into());
     vars.entry("song.title".into())
         .or_insert_with(|| "Synthwave Mix".into());
-    vars.entry("song.volume".into()).or_insert_with(|| "65".into());
+    vars.entry("song.artist".into())
+        .or_insert_with(|| "FM-84".into());
+    vars.entry("song.volume".into())
+        .or_insert_with(|| "65".into());
+    vars.entry("song.queue".into())
+        .or_insert_with(|| "3".into());
     vars.entry("song.status".into())
         .or_insert_with(|| "PLAY".into());
+    vars.entry("tts.status".into())
+        .or_insert_with(|| "ON".into());
+    vars.entry("tts.auto_read".into())
+        .or_insert_with(|| "AUTO ON".into());
+    vars.entry("tts.volume".into())
+        .or_insert_with(|| "75".into());
+    vars.entry("goal.title".into())
+        .or_insert_with(|| "New Mic".into());
+    vars.entry("goal.current".into())
+        .or_insert_with(|| "65".into());
+    vars.entry("goal.target".into())
+        .or_insert_with(|| "100".into());
+    vars.entry("goal.percent".into())
+        .or_insert_with(|| "65%".into());
+    vars.entry("credits.status".into())
+        .or_insert_with(|| "READY".into());
+    vars.entry("alertbox.name".into())
+        .or_insert_with(|| "Main Alerts".into());
+    vars.entry("alertbox.status".into())
+        .or_insert_with(|| "LIVE".into());
+    vars.entry("stream.title".into())
+        .or_insert_with(|| "Evening Stream".into());
+    vars.entry("stream.category".into())
+        .or_insert_with(|| "Just Chatting".into());
+    vars.entry("stream.status".into())
+        .or_insert_with(|| "APPLY".into());
+    vars.entry("giveaway.name".into())
+        .or_insert_with(|| "!join".into());
+    vars.entry("giveaway.status".into())
+        .or_insert_with(|| "ACTIVE".into());
+    vars.entry("giveaway.participants".into())
+        .or_insert_with(|| "42".into());
+    vars.entry("giveaway.winner".into())
+        .or_insert_with(|| "Alice".into());
     vars.entry("dudes.safe_mode".into())
         .or_insert_with(|| "OFF".into());
     vars.entry("stats.viewers".into())
         .or_insert_with(|| "142".into());
-    vars.entry("var.value".into()).or_insert_with(|| "42".into());
+    vars.entry("stats.uptime".into())
+        .or_insert_with(|| "1h35m".into());
+    vars.entry("stats.live".into())
+        .or_insert_with(|| "LIVE".into());
+    vars.entry("var.value".into())
+        .or_insert_with(|| "42".into());
     vars.entry("target.state".into())
         .or_insert_with(|| "ON".into());
     vars.entry("custom.value".into())
@@ -497,10 +569,7 @@ mod tests {
     async fn configurator_api_serves_status_preview_and_slot_crud() {
         let tmp = tempfile::tempdir().unwrap();
         let config = ConfigStore::load_or_default(tmp.path().join("config.json")).unwrap();
-        config
-            .update(|c| c.local_server_port = 0)
-            .await
-            .unwrap();
+        config.update(|c| c.local_server_port = 0).await.unwrap();
         let storage = Arc::new(MemoryTokenStorage::default());
         let http = reqwest::Client::new();
         let oauth = OAuthManager::new(http.clone(), config.clone(), storage)
@@ -510,7 +579,7 @@ mod tests {
         let engine = ActionEngine::new(client.clone());
         let renderer = ButtonRenderer::new();
 
-        let running = start_server(config, client, engine, renderer)
+        let running = start_server(config, client, engine, renderer, None)
             .await
             .unwrap();
 
@@ -523,7 +592,26 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(status["auth"]["authenticated"], false);
+        assert_eq!(status["realtime_status"], "disconnected");
         assert_eq!(status["config"]["api_base_url"], "https://twir.app");
+        let icons = status["icons"].as_array().unwrap();
+        assert!(icons.iter().any(|v| v == "mic"));
+        assert!(icons.iter().any(|v| v == "target"));
+        assert!(!icons.iter().any(|v| v == "bot"));
+
+        let bad_kind = http
+            .get(format!("{}/api/resources/unknown-kind", running.base_url))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(bad_kind.status(), StatusCode::BAD_REQUEST);
+
+        let unauth_alerts = http
+            .get(format!("{}/api/resources/alert-boxes", running.base_url))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(unauth_alerts.status(), StatusCode::UNAUTHORIZED);
 
         let preview: Value = http
             .post(format!("{}/api/preview", running.base_url))

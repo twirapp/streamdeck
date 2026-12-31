@@ -253,4 +253,19 @@ mod tests {
             "Now: Rock &amp; Roll &lt;Live&gt; "
         );
     }
+
+    #[test]
+    fn all_builtin_icons_render_to_valid_png() {
+        let renderer = ButtonRenderer::new();
+        for &icon in icons::available_icons() {
+            let mut input = sample_input(TemplateKind::IconLabel, ButtonStateKind::Idle);
+            input.visual.icon = icon.to_owned();
+            input.visual.label = icon.to_owned();
+            let frame = renderer
+                .render(&input)
+                .unwrap_or_else(|err| panic!("icon '{icon}' failed to render: {err}"));
+            assert_eq!(&frame.bytes[..8], b"\x89PNG\r\n\x1a\n", "icon '{icon}'");
+        }
+        assert!(!icons::available_icons().contains(&"bot"));
+    }
 }

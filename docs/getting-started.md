@@ -32,7 +32,7 @@ cargo test --workspace
 
 После установки:
 1. Перезапустите OpenDeck (или обновите список плагинов).
-2. В правой панели появится категория **Twir** с 8 экшенами.
+2. В правой панели появится категория **Twir** с 13 экшенами.
 3. Перетащите любую кнопку на слот деки, нажмите **Open Twir Configurator** в Property Inspector и войдите в Twir через OAuth.
 
 ### 3. Подготовка Fifine AmpliGame D6 на Linux
@@ -80,7 +80,7 @@ cargo run -p twir-deck-openaction --bin twir-streamdeck-plugin -- --studio
 
 | Набор                            | Команда                          | Что проверяет                                                                            |
 | -------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------- |
-| Ядро (`twir-deck-core`)          | `cargo test -p twir-deck-core`   | Нормализация URL, single-flight OAuth refresh, `TwirClient`, `ActionEngine`, `SlotFrameCache`, `PressDetector` |
+| Ядро (`twir-deck-core`)          | `cargo test -p twir-deck-core`   | Нормализация URL, single-flight OAuth refresh, GraphQL WS (`realtime`), `TwirClient`, `ActionEngine`, `SlotFrameCache`, `PressDetector` |
 | Рендерер (`twir-deck-render`)    | `cargo test -p twir-deck-render` | Все SVG-шаблоны → валидный PNG, 180° JPEG, кэш кадров, `{{var}}`-интерполяция и XML-экранирование |
 | Сервер (`twir-deck-server`)      | `cargo test -p twir-deck-server` | Подъём Axum на эфемерном порту, `/api/status`, `/api/preview`, CRUD `/api/slots/{id}`    |
 | Адаптер (`twir-deck-openaction`) | `cargo test -p twir-deck-openaction` | Сборка и пресеты OpenAction-экшенов                                                  |
@@ -94,7 +94,7 @@ cargo run -p twir-deck-openaction --bin twir-streamdeck-plugin -- --studio
 | Плагин не появился в OpenDeck после установки      | Перезапустите OpenDeck целиком; проверьте наличие `~/.config/opendeck/plugins/app.twir.streamdeck.sdPlugin/bin/twir-streamdeck-plugin` и флаг `+x`. |
 | На кнопках пустые квадратики вместо текста         | Установите системный шрифт (`DejaVu Sans` / `Noto Sans`) или задайте `visual.font_family` в редакторе слота.                  |
 | Кнопка показывает `OFFLINE` / `SIGN IN`            | Откройте студию (`http://127.0.0.1:38417`), нажмите **Sign in with Twir** и завершите OAuth-согласие в браузере.              |
-| Кнопки `Dashboard Stats` / `Bot Toggle` в `OFFLINE`| Они используют эндпоинты из Twir MR `!574` (`/v1/dashboard/stats`, `/v1/bot-settings/status`). Убедитесь, что целевой инстанс Twir обновлён. |
+| Кнопки MR `!577` (`TTS`, `Donation Goal`, `End Credits`, `Alert Box`, `Stream Info`) в `OFFLINE` | Эти эндпоинты и GraphQL OAuth WS требуют Twir с MR `!577`. На более старых серверах плагин автоматически работает через REST-поллинг для доступных маршрутов. |
 | Порт `38417` занят                                 | Плагин автоматически переходит на свободный эфемерный порт; посмотрите актуальный URL в `stderr`-логах или нажмите кнопку в Property Inspector. |
 | Ошибка `invalid_grant` после переноса `tokens.json`| Refresh-токены Twir одноразовые. Удалите `tokens.json` (или нажмите **Log out** в студии) и выполните вход заново.            |
 | Не хватает подробностей при отладке                | Запустите с `RUST_LOG=debug` (логи пишутся в `stderr`).                                                                       |
